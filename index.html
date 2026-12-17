@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Cadenza · 离线三角钢琴 v1.1</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2322201e'/%3E%3Cpath d='M8 13v12m8-17v17m8-20v20' stroke='%23f8e7c5' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="instrument">
+  <header>
+    <div class="wordmark">
+      <svg aria-hidden="true" viewBox="0 0 39 34" fill="currentColor"><path d="M1 14C13 14 12 1 26 1c7 0 11 4 11 11v20H1z"/><path stroke="var(--paper)" stroke-width="1.5" d="M8 20v13m7-13v13m7-13v13m7-13v13"/><path stroke="var(--paper)" stroke-width="3.2" d="M8 20v7m7-7v7m14-7v7"/></svg>
+      Cadenza <small>v1.1</small>
+    </div>
+    <nav>
+      <button class="navbtn" id="scoreToggle" aria-label="显示琴谱" aria-pressed="false" aria-controls="stand" title="显示琴谱"><i data-icon="score"></i><span>琴谱</span></button>
+      <div class="demo">
+        <button class="navbtn" id="demo" aria-label="示范曲" aria-expanded="false" aria-controls="menu"><i data-icon="music"></i><span>示范曲</span><i data-icon="chevron"></i></button>
+        <section class="float" id="menu" aria-label="示范曲" hidden>
+          <div class="catalog">
+            <div role="group" aria-label="曲目分类">
+              <button id="sonata" aria-pressed="false">奏鸣曲</button>
+              <button id="classics" aria-pressed="true">钢琴名曲 <small>10</small></button>
+              <button id="originals" aria-pressed="false">原创 <small>2</small></button>
+            </div>
+            <button id="playall"><i data-icon="play"></i>全部播放</button>
+          </div>
+          <div id="album" hidden><strong>潮汐之间</strong><span>D 小调钢琴奏鸣曲</span></div><div id="tracks"></div>
+        </section>
+      </div>
+      <button class="navbtn" id="mapping" aria-label="键位设置"><i data-icon="keyboard"></i><span>键位设置</span></button>
+      <span class="divider"></span>
+      <button class="iconbtn" id="help" title="使用帮助" aria-label="使用帮助"><i data-icon="help"></i></button>
+      <button class="iconbtn" id="fullscreen" title="全屏" aria-label="全屏"><i data-icon="full"></i></button>
+    </nav>
+  </header>
+  <section class="stage">
+    <aside class="mixer">
+      <div class="title">
+        <div class="type"><span></span>ACOUSTIC</div>
+        <h1>Grand Piano</h1>
+        <p>斯坦威 Model B <b>·</b> 88 键三角钢琴</p>
+      </div>
+      <div class="sliders">
+        <label><span><i data-icon="volume"></i>音量<output for="volume"></output></span><input id="volume" type="range" min="0" max="100" value="78"></label>
+        <label><span><i data-icon="touch"></i>力度<output for="velocity"></output></span><input id="velocity" type="range" min="1" max="100" value="70"></label>
+        <label><span><i data-icon="wave"></i>混响<output for="reverb"></output></span><input id="reverb" type="range" min="0" max="100" value="18"></label>
+      </div>
+      <button id="feature" title="打开《潮汐之间》双手琴谱"><i data-icon="score"></i><span>潮汐之间<small>原创奏鸣曲 · 三乐章</small></span><i data-icon="more"></i></button>
+    </aside>
+    <div id="viewer"></div>
+    <div class="views" role="group" aria-label="三维视图">
+      <button id="reset" class="iconbtn" title="复位视角" aria-label="复位视角"><i data-icon="reset"></i></button>
+      <button id="plus" class="iconbtn" title="放大" aria-label="放大"><i data-icon="plus"></i></button>
+      <button id="minus" class="iconbtn" title="缩小" aria-label="缩小"><i data-icon="minus"></i></button>
+      <button id="lid" class="iconbtn" title="合上琴盖" aria-label="合上琴盖" aria-pressed="true"><i data-icon="lid"></i></button>
+    </div>
+    <div id="hint"><i data-icon="orbit"></i>拖动旋转<span></span>滚轮缩放</div>
+    <section id="stand" hidden aria-label="双手五线谱">
+      <div class="paper">
+        <div class="scoreTools">
+          <div class="scoreInfo">
+            <label class="picker"><strong id="pieceHeading"></strong><i data-icon="chevron"></i><select id="piecePick" aria-label="选择曲谱"></select></label>
+            <div class="byline"><span id="kind"></span><span id="tempo"></span></div>
+          </div>
+          <div class="scoreOptions">
+            <label class="rate"><select id="rate" title="调整演奏速度" aria-label="播放速度"><option value=".5">0.5×</option><option value=".75">0.75×</option><option selected value="1">1×</option><option value="1.25">1.25×</option></select></label>
+            <button id="follow" aria-pressed="true" title="自动跟随当前演奏"><span></span>跟谱</button>
+            <div class="pages">
+              <button id="pageBack" aria-label="上一页" title="上一页"><i data-icon="back"></i></button>
+              <output id="pageNumber"></output>
+              <button id="pageNext" aria-label="下一页" title="下一页"><i data-icon="more"></i></button>
+            </div>
+          </div>
+        </div>
+        <div id="systems"></div>
+      </div>
+      <div class="scoreFoot">
+        <label class="picker sectionPick"><span id="partName"></span><i data-icon="chevron"></i><select id="part" aria-label="跳至乐段或小节"></select></label>
+        <button id="playScore"><i data-icon="play"></i><span>播放全曲</span></button>
+        <div class="location"><span id="barNumber"></span><span class="tip">点击小节定位</span></div>
+      </div>
+    </section>
+    <div class="float" id="transport" hidden>
+      <button id="previous" class="iconbtn" aria-label="上一首" title="上一首"><i data-icon="previous"></i></button>
+      <button id="pause" class="iconbtn" aria-label="暂停"><i data-icon="pause"></i></button>
+      <button id="next" class="iconbtn" aria-label="下一首" title="下一首"><i data-icon="next"></i></button>
+      <div class="timeline">
+        <div class="track-top"><strong aria-live="polite"></strong><time></time></div>
+        <input id="seek" type="range" min="0" step="0.01" value="0" aria-label="演奏进度">
+      </div>
+      <button id="stop" class="iconbtn" title="结束示范" aria-label="结束示范"><i data-icon="stop"></i></button>
+    </div>
+    <div id="aux" hidden></div>
+    <div id="loading" role="status">准备钢琴录音…</div>
+  </section>
+  <section class="console">
+    <div class="strip">
+      <div class="mods">
+        <button id="sustain" aria-pressed="false" title="按住空格键，或点击此处锁定延音"><span class="light"></span>延音<kbd>空格</kbd></button>
+        <button id="shift" aria-pressed="false" title="按住 Shift 或点击切换到两端音区"><span class="light"></span>扩展音区<kbd>Shift</kbd></button>
+      </div>
+      <div class="navigate"><button id="left" aria-label="琴键向左滚动">‹</button><button id="right" aria-label="琴键向右滚动">›</button></div>
+      <div class="feedback"><div id="nameplate">CADENZA</div><div id="playing"></div></div>
+      <div class="selector" role="group" aria-label="琴键标注">
+        <button data-label="key" aria-pressed="true">键位</button>
+        <button data-label="note" aria-pressed="false">音名</button>
+        <button data-label="off" aria-pressed="false">隐藏</button>
+      </div>
+    </div>
+    <div class="keybed"><div id="scroll"><div id="keys" data-mode="key" role="group" aria-label="88 键钢琴，音域 A0 至 C8"></div></div></div>
+  </section>
+</main>
+<dialog id="settings">
+  <form method="dialog" class="head"><h2>键位设置</h2><button class="iconbtn" aria-label="关闭"><i data-icon="close"></i></button></form>
+  <p>选择琴键，再按下要绑定的按键，可搭配 Shift。遇到已用键位时，两键会交换绑定。</p>
+  <div class="binding-status"><span id="capture">选择一个琴键开始改绑</span><button id="restore">恢复默认</button></div>
+  <div id="bindings"></div>
+  <div class="bottom"><span>所有修改只保存在本机</span><button id="cancel">取消</button><button id="save">保存键位</button></div>
+</dialog>
+<dialog id="guide">
+  <form method="dialog" class="head"><h2>演奏指南</h2><button class="iconbtn" aria-label="关闭"><i data-icon="close"></i></button></form>
+  <article>
+    <h3>琴谱与慢练</h3>
+    <p>点“琴谱”切换三维琴身与五线谱。用谱面左上方曲名选曲，点击小节定位，再按播放。下方的乐段菜单可直接跳转。手动翻页会暂时关闭跟谱，点“跟谱”回到演奏位置。可按原速的 0.5 至 1.25 倍练习。</p>
+    <p>《潮汐之间》三乐章提供原创双手谱。其余 12 首为演奏参考谱，展开反复，简化部分装饰音、重叠声部与时值。演奏仍使用原有录音和数据。</p>
+    <h3>试听示范曲</h3>
+    <p>点击右上角的音符，选择《潮汐之间》、10 首钢琴名曲或 2 首原创小品。点曲名播放单曲，点“全部播放”可依次听完整个分类。播放时可拖动进度条、暂停、切歌，也可以在琴键上跟弹。</p>
+    <h3>用电脑键盘演奏</h3>
+    <p>默认按 <kbd>Q</kbd> 弹中央 C（C4）。试试同时按 <kbd>Q</kbd> <kbd>E</kbd> <kbd>T</kbd> 弹 C 大三和弦。下排从 <kbd>Z</kbd> 开始，比上排低一个八度。</p>
+    <h3>切换音区</h3>
+    <p>按住 <kbd>Shift</kbd> 查看并弹奏两端音区，或点击“扩展音区”锁定。标注随当前音区切换。点击“键位设置”可更改全部 88 键的绑定。</p>
+    <h3>踏板与力度</h3>
+    <p>按住空格键延音，松开制音。点击“延音”可以锁定踏板。普通电脑键盘无法感知指力，可用力度滑杆选择轻柔、中等或强奏。按 <kbd>Esc</kbd> 停止所有声音。</p>
+    <p>默认按住 <kbd>;</kbd> 使用左侧柔音踏板。按住 <kbd>/</kbd> 踩下中间踏板，只延长当时已经按住的音。两个快捷键都让位于自定义琴键。点击模型里的三个踏板可分别锁定或释放。</p>
+    <h3>直接触摸与观察</h3>
+    <p>点击琴键或按住滑动可演奏，触屏支持多指。拖动模型可旋转，滚轮缩放，右侧按钮可恢复视角和开合琴盖。小屏幕可用键盘上方的左右箭头切换音区。</p>
+    <p class="credit">录音来自爱荷华大学电子音乐工作室的 Steinway &amp; Sons Model B。模型为独立制作的三角钢琴，所有功能均可离线使用。</p>
+  </article>
+</dialog>
+<div role="status" id="toast" hidden></div>
+<script src="src/pieces.js"></script>
+<script src="src/classics.js"></script>
+<script src="src/sonata.js"></script>
+<script src="src/editions.js"></script>
+<script src="node_modules/abcjs/dist/abcjs-basic-min.js"></script>
+<script src="src/score-view.js"></script>
+<script src="piano.js"></script>
+<script src="audio/samples.js"></script>
+<script src="audio/engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

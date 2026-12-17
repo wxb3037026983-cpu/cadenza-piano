@@ -1,0 +1,62 @@
+@page{size:A4 portrait;margin:0}
+*{box-sizing:border-box}
+html,body,header,h1,h2,p,h3,section,figure{margin:0;padding:0}
+body{font:11pt/1.4 "Times New Roman","SimSun",serif;color:#1b2429;-webkit-print-color-adjust:exact;print-color-adjust:exact;--metal:#805f3c;--teal:#385967;--serif:"Baskerville Old Face","Times New Roman","SimSun",serif}
+.sheet{position:relative;display:block;width:210mm;height:296.7mm;background:#fff;break-after:page;--left:19mm;--right:15mm}
+.sheet:nth-child(even){--left:15mm;--right:19mm}
+.sheet:last-child{break-after:auto}
+header,footer{position:absolute;left:var(--left);right:var(--right);display:flex;align-items:center;justify-content:space-between}
+header{top:11mm;height:8mm;color:#31474e;font-size:9pt;letter-spacing:.1em;border-bottom:.4pt solid #a0a7a3;padding-bottom:1mm}
+header i{font:italic 10.5pt 'Times New Roman';letter-spacing:.018em}
+footer{bottom:10mm;height:7mm;font-size:9.3pt;color:#4d5f63}
+footer span:first-child,.signature{font:9pt var(--serif);letter-spacing:.28em}
+footer span:last-child{font:11.3pt var(--serif)}
+.sheet:nth-child(even) footer,.sheet:nth-child(even) header{flex-direction:row-reverse}
+.open{position:absolute;left:var(--left);right:var(--right);top:21mm;text-align:center}
+.open h2{font:22pt/1.15 var(--serif);letter-spacing:.12em}
+.open h2 span{font:normal 22pt 'Times New Roman';letter-spacing:0;margin-right:.28em}
+.tempo{display:flex;justify-content:space-between;align-items:baseline;margin-top:3.5mm}
+.tempo strong{font:bold 13.5pt 'Times New Roman'}
+.tempo strong i{font:normal 10.5pt 'Times New Roman';margin-left:.6em}
+.tempo svg{height:13pt;width:13pt;vertical-align:-1.2pt}
+.tempo small{font:9.6pt 'SimSun';color:#4e6268;letter-spacing:.1em}
+.music{position:absolute;left:var(--left);right:var(--right);top:25mm;bottom:22mm;display:flex;flex-direction:column;justify-content:space-between}
+.open+.music{top:43mm}
+.system{position:relative;display:block;flex:none;color:#111315}
+.system svg{display:block}
+.direction{height:5.4mm;position:relative}
+.direction i,.direction .cue{position:absolute;bottom:.65mm;white-space:nowrap}
+.direction i{font:italic 11.3pt 'Times New Roman'}
+.direction .cue{color:var(--teal);font:600 9pt "SimSun";letter-spacing:.055em}
+.num{font:italic 9.5pt "Times New Roman";position:absolute;left:-1mm;transform:translate(-100%,-.2em);color:#526569}
+.cover{color:#1c363d;text-align:center}
+.cover h1{font:57pt/1.05 'SimSun';letter-spacing:.2em;text-indent:.2em}
+.cover h2{font:italic normal 32pt/1.25 'Times New Roman';letter-spacing:.025em;color:#8c6944;margin-top:5mm}
+.cover-main{position:absolute;left:0;top:70mm;width:100%}
+.cover-kicker{position:absolute;top:26mm;left:0;width:100%;color:var(--teal);letter-spacing:.25em;font:11pt var(--serif)}
+.cover-sub{position:absolute;top:132mm;left:0;width:100%;font:14pt 'SimSun';letter-spacing:.23em;color:#2b454f}
+.cover-graphic{position:absolute;top:147mm;left:0;width:100%}
+.cover-graphic svg{width:100%;display:block}
+.cover-foot{position:absolute;bottom:26mm;left:0;width:100%;font:9.5pt var(--serif);letter-spacing:.29em}
+.cover-foot span{display:block;margin:4mm auto 0;font-size:9pt;color:var(--metal)}
+.toc{position:absolute;left:var(--left);right:var(--right);top:31mm;bottom:28mm;display:flex;flex-direction:column}
+.toc h2{font:24pt var(--serif);letter-spacing:.13em}
+.toc h2 i{font:italic 18pt 'Times New Roman';color:var(--metal);letter-spacing:0;margin-left:.8em}
+.toc h3{font:17pt var(--serif);display:flex;align-items:baseline}
+.toc h3 i{font:italic 13pt 'Times New Roman';margin-left:5mm;color:var(--teal)}
+.toc h3 em{font:14pt 'Times New Roman';width:11mm;color:var(--metal)}
+.toc h3 strong{font:normal 17pt var(--serif);text-align:right}
+.leader{border-bottom:.45pt solid #b9b8ac;flex:1;transform:translateY(-1.5mm);margin:0 5.5mm}
+.toc a{margin-top:12mm;text-decoration:none;color:inherit;display:block}
+.toc a p,.toc .note p{font:11pt/1.83 'SimSun';color:#213136;letter-spacing:.04em;margin:3.5mm 0 0}
+.toc a p{margin-left:11mm;max-width:152mm}
+.toc .note{margin-top:auto;border-top:.5pt solid #9aa29a;padding-top:6mm}
+.toc .note b{font:12pt var(--serif);letter-spacing:.14em;color:var(--teal)}
+.toc .note p{font-size:10.3pt;margin-top:2mm}
+.toc footer{display:none}
+@media screen{body{background:#c7c7c7}.sheet{margin:2mm auto}}
+.motif{margin-top:auto;border-top:.5pt solid #9aa29a;padding-top:6mm}
+.motif h3{font:12pt var(--serif);letter-spacing:.1em;color:var(--teal)}
+.strips{display:flex;justify-content:space-between;margin-top:6mm}
+.voice{width:31%;font:10pt var(--serif);color:var(--metal)}
+.voice svg{color:#1b2429}

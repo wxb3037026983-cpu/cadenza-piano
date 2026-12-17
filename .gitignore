@@ -1,0 +1,13 @@
+# Dependencies and generated builds
+node_modules/
+dist/
+/piano.js
+/THREE-LICENSE.txt
+
+# Browser-check screenshots and optional print proofs
+/tools/*.png
+/tools/print/tmp/
+
+# Local editor and operating-system files
+.DS_Store
+Thumbs.db

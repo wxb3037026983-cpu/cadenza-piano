@@ -1,0 +1,26 @@
+{
+  "name": "cadenza-offline",
+  "version": "1.1.0",
+  "description": "Cadenza — 离线运行的 3D 三角钢琴模拟器，内置 15 首可演奏曲目。",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wxb3037026983-cpu/cadenza-piano.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node tools/audit-sonata.cjs && node tools/verify.cjs && node tools/check-library.cjs && node tools/check-desk.cjs",
+    "export:midi": "node tools/export-midi.cjs",
+    "export:pdf": "node tools/print/build.cjs"
+  },
+  "dependencies": {
+    "abcjs": "^6.5.2",
+    "esbuild": "^0.25.5",
+    "playwright-core": "^1.53.2",
+    "three": "^0.170.0"
+  }
+}

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Cadenza · 离线三角钢琴 v1.5.0-preview.1</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2322201e'/%3E%3Cpath d='M8 13v12m8-17v17m8-20v20' stroke='%23f8e7c5' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="instrument">
+  <header>
+    <div class="wordmark">
+      <svg aria-hidden="true" viewBox="0 0 39 34" fill="currentColor"><path d="M1 14C13 14 12 1 26 1c7 0 11 4 11 11v20H1z"/><path stroke="var(--paper)" stroke-width="1.5" d="M8 20v13m7-13v13m7-13v13m7-13v13"/><path stroke="var(--paper)" stroke-width="3.2" d="M8 20v7m7-7v7m14-7v7"/></svg>
+      Cadenza <small>v1.5.0-preview.1</small>
+    </div>
+    <nav>
+      <button id="showImport" class="navbtn" title="导入乐谱（Ctrl + O）" aria-label="导入乐谱" aria-haspopup="dialog"><i data-icon="sheetIn"></i><span>导入乐谱</span></button>
+      <button class="navbtn" id="scoreToggle" aria-label="显示琴谱" aria-pressed="false" aria-controls="stand" title="显示琴谱"><i data-icon="score"></i><span>琴谱</span></button>
+      <div class="demo">
+        <button class="navbtn" id="demo" aria-label="示范曲" aria-expanded="false" aria-controls="menu"><i data-icon="music"></i><span>示范曲</span><i data-icon="chevron"></i></button>
+        <section class="float" id="menu" aria-label="示范曲" hidden>
+          <div class="catalog">
+            <div role="group" aria-label="曲目分类">
+              <button id="sonata" aria-pressed="false">奏鸣曲</button>
+              <button id="classics" aria-pressed="true">钢琴名曲 <small>10</small></button>
+              <button id="originals" aria-pressed="false">原创 <small>2</small></button>
+            </div>
+            <button id="playall"><i data-icon="play"></i>全部播放</button>
+          </div>
+          <div id="album" hidden><strong>潮汐之间</strong><span>D 小调钢琴奏鸣曲 · 第二稿</span></div><div id="tracks"></div>
+        </section>
+      </div>
+      <button class="navbtn" id="mapping" aria-label="键位设置"><i data-icon="keyboard"></i><span>键位设置</span></button>
+      <span class="divider"></span>
+      <button class="iconbtn" id="help" title="使用帮助" aria-label="使用帮助"><i data-icon="help"></i></button>
+      <button class="iconbtn" id="fullscreen" title="全屏" aria-label="全屏"><i data-icon="full"></i></button>
+    </nav>
+  </header>
+  <section class="stage">
+    <aside class="mixer">
+      <div class="title">
+        <div class="type"><span></span>ACOUSTIC</div>
+        <h1>Grand Piano</h1>
+        <p>斯坦威 Model B <b>·</b> 88 键三角钢琴</p>
+      </div>
+      <div class="sliders">
+        <label><span><i data-icon="volume"></i>音量<output for="volume"></output></span><input id="volume" type="range" min="0" max="100" value="78"></label>
+        <label><span><i data-icon="touch"></i>力度<output for="velocity"></output></span><input id="velocity" type="range" min="1" max="100" value="70"></label>
+        <label><span><i data-icon="wave"></i>混响<output for="reverb"></output></span><input id="reverb" type="range" min="0" max="100" value="27"></label>
+      </div>
+      <button id="feature" title="打开我的乐谱"><i data-icon="score"></i><span>我的乐谱<small id="myHint">拖入 PDF 或五线谱图片</small></span><i data-icon="more"></i></button>
+    </aside>
+    <div id="viewer"></div>
+    <div class="views" role="group" aria-label="三维视图">
+      <button id="reset" class="iconbtn" title="复位视角" aria-label="复位视角"><i data-icon="reset"></i></button>
+      <button id="plus" class="iconbtn" title="放大" aria-label="放大"><i data-icon="plus"></i></button>
+      <button id="minus" class="iconbtn" title="缩小" aria-label="缩小"><i data-icon="minus"></i></button>
+      <button id="lid" class="iconbtn" title="合上琴盖" aria-label="合上琴盖" aria-pressed="true"><i data-icon="lid"></i></button>
+    </div>
+    <div id="hint"><i data-icon="orbit"></i>拖动旋转<span></span>滚轮缩放</div>
+    <section id="stand" hidden aria-label="双手五线谱">
+      <div class="paper">
+        <div class="scoreTools">
+          <div class="scoreInfo">
+            <label class="picker"><strong id="pieceHeading"></strong><i data-icon="chevron"></i><select id="piecePick" aria-label="选择曲谱"></select></label>
+            <div class="byline"><span id="kind"></span><span id="tempo"></span></div>
+          </div>
+          <div class="scoreOptions">
+            <label class="rate"><select id="rate" title="调整演奏速度" aria-label="播放速度"><option value=".5">0.5×</option><option value=".75">0.75×</option><option selected value="1">1×</option><option value="1.25">1.25×</option></select></label>
+            <button id="follow" aria-pressed="true" title="自动跟随当前演奏"><span></span>跟谱</button>
+            <div class="pages">
+              <button id="pageBack" aria-label="上一页" title="上一页"><i data-icon="back"></i></button>
+              <output id="pageNumber"></output>
+              <button id="pageNext" aria-label="下一页" title="下一页"><i data-icon="more"></i></button>
+            </div>
+          </div>
+        </div>
+        <div id="systems"></div>
+      </div>
+      <div class="scoreFoot">
+        <label class="picker sectionPick"><span id="partName"></span><i data-icon="chevron"></i><select id="part" aria-label="跳至乐段或小节"></select></label>
+        <button id="playScore"><i data-icon="play"></i><span>播放全曲</span></button>
+        <div class="location"><span id="barNumber"></span><span class="tip">点击小节定位</span></div>
+      </div>
+    </section>
+    <div class="float" id="transport" hidden>
+      <button id="previous" class="iconbtn" aria-label="上一首" title="上一首"><i data-icon="previous"></i></button>
+      <button id="pause" class="iconbtn" aria-label="暂停"><i data-icon="pause"></i></button>
+      <button id="next" class="iconbtn" aria-label="下一首" title="下一首"><i data-icon="next"></i></button>
+      <div class="timeline">
+        <div class="track-top"><strong aria-live="polite"></strong><time></time></div>
+        <input id="seek" type="range" min="0" step="0.01" value="0" aria-label="演奏进度">
+      </div>
+      <label id="bpmBox" title="调整演奏基础速度，保留曲中速度变化" hidden><input type="number" id="bpm" min="20" max="320" value="96" aria-label="基础速度 BPM"><small>BPM</small></label>
+      <button id="stop" class="iconbtn" title="停止演奏" aria-label="停止演奏"><i data-icon="stop"></i></button>
+    </div>
+    <div id="aux" hidden></div>
+    <div id="loading" role="status">准备钢琴录音…</div>
+  </section>
+  <section class="console">
+    <div class="strip">
+      <div class="mods">
+        <button id="sustain" aria-pressed="false" title="按住空格键，或点击此处锁定延音"><span class="light"></span>延音<kbd>空格</kbd></button>
+        <button id="shift" aria-pressed="false" title="按住 Shift 或点击切换到两端音区"><span class="light"></span>扩展音区<kbd>Shift</kbd></button>
+      </div>
+      <div class="navigate"><button id="left" aria-label="琴键向左滚动">‹</button><button id="right" aria-label="琴键向右滚动">›</button></div>
+      <div class="feedback"><div id="nameplate">CADENZA</div><div id="playing"></div></div>
+      <div class="selector" role="group" aria-label="琴键标注">
+        <button data-label="key" aria-pressed="true">键位</button>
+        <button data-label="note" aria-pressed="false">音名</button>
+        <button data-label="off" aria-pressed="false">隐藏</button>
+      </div>
+    </div>
+    <div class="keybed"><div id="scroll"><div id="keys" data-mode="key" role="group" aria-label="88 键钢琴，音域 A0 至 C8"></div></div></div>
+  </section>
+</main>
+<dialog id="uploads" aria-labelledby="uploadTitle">
+  <div class="head"><h2 id="uploadTitle">导入乐谱</h2><button class="iconbtn" id="closeImport" aria-label="关闭"><i data-icon="close"></i></button></div>
+  <input id="scoreFile" type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.bmp,.musicxml,.xml,.mxl,.mid,.midi">
+  <section id="chooseFile">
+    <button id="dropPick">
+      <i data-icon="sheetIn"></i>
+      <strong>选择文件，或拖一份乐谱到这里</strong>
+      <span>PDF（最大 512 MB）、五线谱图片、MusicXML、MIDI</span>
+    </button>
+    <div class="omrNotice"><strong>自动识谱 · 预览功能</strong>PDF 和图片的识别精度有限，可能漏音、错拍或读错速度、力度和反复。建议先试听，有数字谱时优先使用 MusicXML 或 MIDI。</div>
+    <div class="importLine" id="engineLine" hidden>
+      <label for="omrMode">识谱方式</label>
+      <select id="omrMode">
+        <option value="ai">纯 AI · 离线</option>
+        <option value="dual">双引擎预览</option>
+        <option value="classic">常规识别</option>
+      </select>
+      <span>仅用于 PDF 和图片</span>
+    </div>
+    <div class="importLine" id="deviceLine" hidden>
+      <label for="omrDevice">计算设备</label>
+      <select id="omrDevice">
+        <option value="cpu">CPU（默认）</option>
+        <option value="gpu">GPU · DirectML 辅助</option>
+      </select>
+      <span id="deviceHint">纯 AI 只用本机离线模型；显卡异常仅同一模型用 CPU 重试</span>
+    </div>
+    <div class="importLine"><label for="pageRange">PDF 页码</label><input id="pageRange" type="text" placeholder="全部" inputmode="text" maxlength="9" autocomplete="off"><span>例如 3 或 3-6，可跳过封面</span></div>
+    <div class="readHints" id="omrHint">纯 AI 在本机用 CPU 读谱：只由离线模型识别，不调用常规识谱、双引擎复核、校订谱或 PDF 内嵌谱。结果需复核时不会自动演奏。</div>
+    <label id="editionOption" hidden><input id="preferEdition" type="checkbox">整份 PDF 优先使用已有校订谱</label>
+    <label id="rememberLine"><input type="checkbox" id="keepScore" checked>在本机记住演奏谱<span>不保存原始 PDF 和照片</span></label>
+    <div id="fileProblem" role="alert" hidden></div>
+    <div id="editions" hidden><div class="shelfTop"><strong>本机校订谱</strong><small>点击演奏</small></div><div id="editionRows"></div></div>
+    <div id="myShelf" hidden><div class="shelfTop"><strong>我的乐谱</strong><small id="shelfCount"></small></div><div id="shelfRows"></div></div>
+  </section>
+  <section id="working" role="status" hidden>
+    <i data-icon="score"></i><strong id="fileName"></strong>
+    <progress id="percent" max="100"></progress>
+    <div id="phase">准备读取</div><div id="counter"></div>
+    <button id="abortImport">取消识别</button>
+  </section>
+</dialog>
+<div id="dragSheet" hidden><div><i data-icon="sheetIn"></i>松开以导入 · 图片识谱精度有限</div></div>
+<dialog id="settings">
+  <form method="dialog" class="head"><h2>键位设置</h2><button class="iconbtn" aria-label="关闭"><i data-icon="close"></i></button></form>
+  <p>选择琴键，再按下要绑定的按键，可搭配 Shift。遇到已用键位时，两键会交换绑定。</p>
+  <div class="binding-status"><span id="capture">选择一个琴键开始改绑</span><button id="restore">恢复默认</button></div>
+  <div id="bindings"></div>
+  <div class="bottom"><span>所有修改只保存在本机</span><button id="cancel">取消</button><button id="save">保存键位</button></div>
+</dialog>
+<dialog id="guide">
+  <form method="dialog" class="head"><h2>演奏指南</h2><button class="iconbtn" aria-label="关闭"><i data-icon="close"></i></button></form>
+  <article>
+    <h3>导入与自动演奏</h3>
+    <p>点“导入乐谱”或将文件拖入钢琴。桌面版支持 PDF、PNG、JPG、WebP、BMP、MusicXML、MXL 和 MIDI。识谱在本机进行。PDF 可填实际页码或连续页，如 2-5。图片请保留完整谱行和谱号，避免倾斜、阴影。预览版默认「纯 AI · 离线」+「CPU」，只由本机模型读五线谱，不调用常规识别、校订谱、PDF 内嵌谱或旧的双引擎合并。纯 AI 结果分为可演奏、需复核、未完成；需复核不会自动演奏，但可在「我的乐谱」主动试听，未完成不保留残谱。也可切换到双引擎或常规识别。识别后的乐谱可以在「我的乐谱」下展开校验记录。识谱结果需要听辨，拍号、连音、装饰音、速度和反复记号可能有误。</p>
+    <p>导入后点“琴谱”查看双手演奏参考谱。按键以识别出的时序触发，显示会合并相近的音符并简化复调。没有速度标记时，识别稿默认每分钟 96 拍，MIDI 默认 120 拍。点击播放条上的 BPM 数字调整基础速度，琴谱中的倍速在此基础上生效。再次打开“我的乐谱”可重播或移除。勾选记住时，本机保存识别出的数字乐谱或直接导入的 MIDI 和 MusicXML 文件。</p>
+    <div class="neuralGuide">
+      <h3>离线识谱与准确性</h3>
+      <p>「识谱方式」与「计算设备」分开选择。纯 AI 默认 CPU：逐页独立进程，以 homr 1.0.0 为唯一音符来源；GPU 档使用 DirectML，异常时只对同一模型改用 CPU 重试，并保留实际设备、尝试次数和耗时。校验只报告页与书写小节的问题，不改写音符、拍号或时值。复核提示中的小节号按印刷顺序计算。</p>
+      <p>自动识谱精度有限。即使显示“可演奏”，也可能漏掉结尾或读错拍号、反复、速度和力度。扫描 PDF 与照片更容易丢失标记。未读到速度时会先用 96 BPM，可在播放条调整。复杂乐谱建议对照原谱试听，或导入同版数字谱。</p>
+      <p lang="en">Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0</p>
+    </div>
+    <h3>琴谱与慢练</h3>
+    <p>点“琴谱”切换三维琴身与五线谱。用谱面左上方曲名选曲，点击小节定位，再按播放。下方的乐段菜单可直接跳转。手动翻页会暂时关闭跟谱，点“跟谱”回到演奏位置。可按原速的 0.5 至 1.25 倍练习。</p>
+    <p>《潮汐之间》第二稿的三个乐章均提供原创双手谱。其余 12 首为演奏参考谱，展开反复，简化部分装饰音、重叠声部与时值。演奏仍使用原有录音和数据。</p>
+    <h3>试听示范曲</h3>
+    <p>点击右上角的音符，选择《潮汐之间》、10 首钢琴名曲或 2 首原创小品。点曲名播放单曲，点“全部播放”可依次听完整个分类。播放时可拖动进度条、暂停、切歌，也可以在琴键上跟弹。</p>
+    <h3>用电脑键盘演奏</h3>
+    <p>默认按 <kbd>Q</kbd> 弹中央 C（C4）。试试同时按 <kbd>Q</kbd> <kbd>E</kbd> <kbd>T</kbd> 弹 C 大三和弦。下排从 <kbd>Z</kbd> 开始，比上排低一个八度。</p>
+    <h3>切换音区</h3>
+    <p>按住 <kbd>Shift</kbd> 查看并弹奏两端音区，或点击“扩展音区”锁定。标注随当前音区切换。点击“键位设置”可更改全部 88 键的绑定。</p>
+    <h3>踏板与力度</h3>
+    <p>按住空格键延音，松开制音。点击“延音”可以锁定踏板。普通电脑键盘无法感知指力，可用力度滑杆选择轻柔、中等或强奏。按 <kbd>Esc</kbd> 停止所有声音。</p>
+    <p>默认按住 <kbd>;</kbd> 使用左侧柔音踏板。按住 <kbd>/</kbd> 踩下中间踏板，只延长当时已经按住的音。两个快捷键都让位于自定义琴键。点击模型里的三个踏板可分别锁定或释放。</p>
+    <h3>直接触摸与观察</h3>
+    <p>点击琴键或按住滑动可演奏，触屏支持多指。拖动模型可旋转，滚轮缩放，右侧按钮可恢复视角和开合琴盖。小屏幕可用键盘上方的左右箭头切换音区。</p>
+    <p class="credit">录音来自爱荷华大学电子音乐工作室的 Steinway &amp; Sons Model B。模型为独立制作的三角钢琴，所有功能均可离线使用。</p>
+  </article>
+</dialog>
+<div role="status" id="toast" hidden></div>
+<script src="src/pieces.js"></script>
+<script src="src/classics.js"></script>
+<script src="src/sonata.js"></script>
+<script src="src/editions.js"></script>
+<script src="node_modules/abcjs/dist/abcjs-basic-min.js"></script>
+<script src="src/score-view.js"></script>
+<script src="piano.js"></script>
+<script src="audio/samples.js"></script>
+<script src="audio/engine.js"></script>
+<script src="src/notate.js"></script>
+<script src="src/import.js"></script>
+<script src="src/local.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

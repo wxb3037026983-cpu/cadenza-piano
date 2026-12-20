@@ -1,5 +1,19 @@
 # Cadenza · 离线三角钢琴
 
+Cadenza 是一台可以离线演奏的 88 键三角钢琴，支持电脑键盘、鼠标和触屏，提供实录钢琴采样、三维琴体与跟随演奏的双手五线谱。
+
+| 选择版本 | 适合的使用方式 |
+| --- | --- |
+| **[Windows x64 · v1.5.0-preview.1](https://github.com/wxb3037026983-cpu/cadenza-piano/releases/tag/v1.5.0-preview.1)** | 下载 Windows 便携包，完整解压后运行 Cadenza.exe。可导入 PDF、五线谱图片、MusicXML、MXL 和 MIDI 并自动演奏 |
+| [浏览器单文件版 · v1.1.0](https://github.com/wxb3037026983-cpu/cadenza-piano/releases/tag/v1.1.0) | 直接打开 HTML 弹奏和播放内置曲目，不含 Windows 版的自动识谱组件 |
+
+> [!WARNING]
+> **自动识谱是预览功能，识别精度有限。** PDF 和图片可能出现漏音、漏小节、节奏、速度、力度或反复错误，即使可以起播也请先试听。优先使用同版 MusicXML 或 MIDI。详见 [Windows 版说明与实测范围](windows/README.md)。
+
+项目开发暂时停止。现有版本继续提供下载，暂无下一版时间表。
+
+## 浏览器单文件版 v1.1
+
 **打开一个 HTML，就在浏览器里弹奏一台 88 键三角钢琴。** 无需安装、无需联网：音色、3D 琴体、示范曲、五线谱与排版组件全部打包在单个文件中。
 
 ![Cadenza 离线三角钢琴：3D 琴体、88 键键盘和调音面板](docs/screenshots/piano.png)
@@ -17,9 +31,9 @@
 
 《潮汐之间》是为 Cadenza 创作的 D 小调钢琴奏鸣曲，三个乐章《暗涌》《灯影》《破晓》共 320 小节、3,683 次触键和 347 段延音踏板。v1.1 的发行包另附 9 分钟全曲 MP3、可编辑的演奏版 MIDI 与 22 页双手总谱。
 
-## 立即使用
+## 下载浏览器单文件版
 
-前往 [Releases](https://github.com/wxb3037026983-cpu/cadenza-piano/releases/latest) 下载：
+浏览器版本可在 [v1.1.0 发布页](https://github.com/wxb3037026983-cpu/cadenza-piano/releases/tag/v1.1.0) 下载。
 
 | 文件 | 用途 |
 | --- | --- |
@@ -46,7 +60,7 @@
 
 琴键上会直接标出电脑键位。点击顶栏「琴谱」或首页「潮汐之间」可以听奏鸣曲、看谱跟弹；点谱面左上角曲名，可切换全部 15 个曲目或乐章。
 
-## 从源码构建
+## 构建浏览器单文件版
 
 需要 Node.js 20 或更高版本、npm，以及一个本机已安装的 Chrome / Edge。首次安装依赖需要网络，构建后的成品完全离线。
 
@@ -112,4 +126,4 @@ npm run export:pdf    # dist/Between-Tides-Score-v1.1.pdf；用 Chrome 排版并
 
 **MIT 许可不涵盖第三方内容**：`audio/samples.js` 及其构建内嵌物中的钢琴录音来自爱荷华大学，受其原始条款与署名要求约束；10 首名曲的第三方参考底稿，以及从这些底稿转录、提取出的谱面与演奏数据，按各自来源的 Public Domain / CC0 1.0 条款提供（见 [曲谱来源](SCORES.md)）。Cadenza 自行编写的解析、转录与编排脚本，以及另行编排的速度、分句、力度、延音与收尾，仍属本项目原创部分。第三方依赖（three、abcjs、esbuild、playwright-core）保留其各自许可。完整说明与许可原文见 [第三方声明](THIRD_PARTY_NOTICES.md) 和 [licenses/](licenses/)。
 
-欢迎提交 Issue 或 Pull Request。复刻、改编或再分发时，请保留上述第三方署名，不要将它们声称为 Cadenza 原创或适用 MIT。
+复刻、改编或再分发时，请保留上述第三方署名，不要将它们声称为 Cadenza 原创或适用 MIT。

@@ -41,3 +41,12 @@ esbuild 在安装时会按平台安装其同许可的二进制包（如 `@esbuil
 ## 第三方名称与商标
 
 Steinway、Steinway & Sons、Model B 等名称仅用于说明录音所用钢琴；Three.js、abcjs 及其他名称归各自权利人所有。本项目使用这些名称不表示任何赞助、认证或关联。
+
+## Windows 自动识谱预览版
+
+Windows 发行包中第三方程序、数据、模型及其源代码的许可独立于本仓库的 MIT 许可。各组件的许可、来源与署名随发行包提供，见“组件许可”目录和运行环境内随附的许可文件。
+
+- Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0
+- homr model weights by the homr contributors, https://github.com/liebharc/homr, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). 随包保留 homr 1.0.0 源码归档、AGPL、附加许可与权重说明。模型未修改。
+- [Audiveris 5.11.0](https://github.com/Audiveris/audiveris/tree/5.11.0) 作为独立程序运行。[对应源码](https://github.com/Audiveris/audiveris/archive/refs/tags/5.11.0.zip)及发行许可见“组件许可/组件与源码.txt”和“Audiveris.txt”。
+- Python、ONNX Runtime DirectML、RapidOCR、WebView2、PDFium、Tesseract 与其他运行时组件的具体版本和许可，见 Windows 包内的许可索引、第三方声明与运行环境。原有录音、曲库和三维显示软件的许可仍然适用。

@@ -1,3 +1,12 @@
+# Cadenza v1.5.0-preview.1
+
+Windows x64 便携预览版 · [下载与已知问题](https://github.com/wxb3037026983-cpu/cadenza-piano/releases/tag/v1.5.0-preview.1)
+
+- 添加本机 PDF、五线谱图片识别和 MusicXML、MXL、MIDI 导入，支持自动演奏、跟谱、变速、PDF 选页和本机曲库。
+- 可选纯 AI、双引擎、常规识别，默认纯 AI 与 CPU。识谱相关组件随 Windows 包提供。
+- **识别精度有限。** 自动起播仍可能漏掉结尾、读错节拍或变速，建议优先导入数字谱。使用限制与测试范围见 [Windows 版说明](windows/README.md)。
+- 暂停后续开发，保留现有功能。浏览器版 v1.1.0 的下载和构建方式保持不变。
+
 # Cadenza v1.1
 
 2026 年 12 月 15 日

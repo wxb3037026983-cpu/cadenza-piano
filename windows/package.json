@@ -1,0 +1,14 @@
+{
+  "name": "cadenza-windows",
+  "version": "1.5.0-preview.1",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs"
+  },
+  "dependencies": {
+    "abcjs": "^6.5.2",
+    "esbuild": "^0.25.5",
+    "playwright-core": "^1.53.2",
+    "three": "^0.170.0"
+  }
+}

@@ -35,8 +35,9 @@ const data=n=>fs.readFileSync(getFile(n)).toString('base64');
       const send=data=>bus.dispatchEvent(new MessageEvent('message',{data}));
       if(mode==='fail'){send('scoreError|'+id+'|测试连接中断');return}
       const b64=await window.readFixture(key);
-      if(mode==='late')await new Promise(r=>setTimeout(r,950));
-      send('scoreData|'+id+'|'+(mode==='corrupt'?b64.slice(0,50)+'XX'+b64.slice(52):b64));
+      const deliver=()=>send('scoreData|'+id+'|'+(mode==='corrupt'?b64.slice(0,50)+'XX'+b64.slice(52):b64));
+      if(mode==='late')window.deliverLate=deliver;
+      else deliver();
     };
   });
   const click=s=>p.locator(s).click(),count=s=>p.locator(s).count(),read=s=>p.locator(s).innerText();
@@ -46,11 +47,32 @@ const data=n=>fs.readFileSync(getFile(n)).toString('base64');
   const idle=async()=>p.waitForSelector('#scoreProgress',{state:'hidden'});
   const mode=async v=>p.evaluate(v=>window.mode=v,v);
   const requests=()=>p.evaluate(()=>window.requests);
+  const lateResponse=async()=>{
+    await p.waitForFunction(()=>!!window.deliverLate);
+    await p.evaluate(()=>{window.deliverLate();window.deliverLate=null});
+  };
   await p.goto(url);await ready();await p.keyboard.press('Control+k');await p.waitForSelector('#online[open]');
   assert.equal(await count('.scoreRow'),catalog.length);
   for(const [q,id]of [['悲怆第二乐章',295],['贝多芬悲怆',295],['革命',743],['Pathétique',295],['Chopin Op.10 No.12',743],['K.457',356],['Schubert',1193],['车尔尼 840',2146],['xiaoBANG',743],['op10-12',743]]){
     await query(q);assert(await count('#libItem'+id),q);
   }
+  for(const [q,id]of [['月光奏鸣曲',100141],['贝多芬月光奏鸣曲第三乐章',100143],['月光2',100142],
+      ['贝多芬 第十四号钢琴奏鸣曲',100141],['第14号奏鸣曲',100141],['Beethoven Moonlight',100141],
+      ['Op. 27 No. 2',100142],['Op27-2',100143],['yueguangzoumingqu',100141],
+      ['德彪西 月光',1778],['野蜂飞舞',200014],['爱之梦',200013]]){
+    await query(q);assert(await count('#libItem'+id),q);
+  }
+  await query('月光奏鸣曲');assert.equal(await count('.scoreRow'),3);
+  assert(await p.isVisible('#playSuite'));await click('#showSource');
+  assert.match(await read('#sourceText'),/Durand.*1915/);await click('#showSource');
+  await query('月光');assert(await count('#libItem1778'));
+  await click('#libItem1778');assert(!(await p.isVisible('#playSuite')));
+  for(const q of ['土耳其进行曲','肖邦 降E大调夜曲','BWV846','Gymnopédie']){
+    await query(q);assert(await p.isVisible('#classicMatch'),q);
+  }
+  await click('[data-scope="featured"]');
+  assert.equal(await count('.scoreRow'),catalog.filter(t=>t.featured).length);
+  await click('[data-scope="all"]');
   await query('不存在的曲名');assert(await p.isVisible('#noScores'));await click('#resetLibrary');
   await p.selectOption('#composerFilter','肖邦');await p.selectOption('#genreFilter','练习曲');
   assert.equal(await count('.scoreRow'),catalog.filter(t=>t.composer==='肖邦'&&t.category==='练习曲').length);
@@ -70,7 +92,7 @@ const data=n=>fs.readFileSync(getFile(n)).toString('base64');
   assert.match(await read('#onlineStatus'),/连接中断/);
   await mode('corrupt');await click('#saveScore');await idle();assert.match(await read('#onlineStatus'),/校验/);
   await mode('late');await click('#saveScore');await click('#stopScore');
-  await mode('hang');await click('#saveScore');await p.waitForTimeout(1100);
+  await mode('hang');await click('#saveScore');await lateResponse();
   assert(await p.isVisible('#scoreProgress'));await p.keyboard.press('Escape');await idle();
   assert.equal(await read('#localCount'),'0');assert.equal(await count('.shelfItem'),0);
   console.log('PASS invalid file, error, cancel, late response');
@@ -116,6 +138,38 @@ const data=n=>fs.readFileSync(getFile(n)).toString('base64');
   }
   console.log('PASS 11 viewport sizes');
   await p.setViewportSize({width:1240,height:826});
+  await query('土耳其进行曲');await click('#classicMatch');
+  await p.waitForSelector('#transport');assert.match(await read('#transport strong'),/土耳其/);await click('#stop');
+  await open();await query('月光奏鸣曲');await mode('normal');
+  await click('#getScore');await p.waitForSelector('#transport');
+  assert.equal(await p.evaluate(()=>window.cadenzaLastImport.id),'cadenza-100141');
+  await click('#stop');await open();await mode('fail');await click('#playSuite');await idle();
+  assert.match(await read('#onlineStatus'),/第 2 乐章未完成/);assert.equal(await read('#localCount'),'1');
+  await mode('late');await click('#playSuite');await click('#stopScore');await idle();
+  await lateResponse();assert.match(await read('#onlineStatus'),/已取消连播/);
+  assert.equal(await read('#localCount'),'1');
+  await mode('normal');await click('#playSuite');await p.waitForSelector('#transport');
+  const combined=await p.evaluate(()=>window.cadenzaLastImport);
+  assert.equal(combined.id,'suite-beeth-14');assert.equal(combined.notes,8571);assert.equal(combined.count,474);
+  assert.deepEqual(await requests(),[100141,100142,100142,100142,100143]);
+  await click('#pause');await click('#next');assert.match(await read('#transport strong'),/第 2 乐章/);
+  assert(+await p.inputValue('#seek')>318);assert.equal(await p.inputValue('#bpm'),'168');
+  await click('#next');assert.match(await read('#transport strong'),/第 3 乐章/);
+  assert(+await p.inputValue('#seek')>468);assert.equal(await p.inputValue('#bpm'),'158');
+  await p.fill('#bpm','79');await p.locator('#bpm').focus();await p.keyboard.press('Enter');
+  await click('#previous');assert.match(await read('#transport strong'),/第 2 乐章/);
+  assert.equal(await p.inputValue('#bpm'),'84');
+  await click('#stop');await p.reload();await ready();await open();await mode('fail');
+  await query('月光奏鸣曲第三乐章');assert.equal(await count('.scoreRow'),1);
+  assert.equal(await read('#localCount'),'3');assert.match(await read('#playSuite'),/全曲连播/);
+  await click('#playSuite');await p.waitForSelector('#transport');
+  assert.match(await read('#transport strong'),/第 1 乐章/);assert.deepEqual(await requests(),[]);
+  await click('#stop');await open();await click('[data-scope="saved"]');
+  while(await count('.scoreRow')){
+    await click('#forgetScore');await click('#forgetScore');await idle();
+  }
+  assert.equal(await read('#localCount'),'0');await click('[data-scope="all"]');
+  console.log('PASS built-in search, Moonlight, interrupted download, retry, movements and offline replay');
   if(process.argv.includes('--all')){
     await mode('normal');
     for(const item of catalog){
@@ -136,6 +190,7 @@ const data=n=>fs.readFileSync(getFile(n)).toString('base64');
   await standalone.waitForSelector('#loading',{state:'hidden',timeout:22000});
   await standalone.click('#showLibrary');await standalone.waitForSelector('#online[open]');
   assert.match(await standalone.innerText('#getScore'),/下载 MIDI/);
+  await standalone.click('#libItem295');
   await standalone.setInputFiles('#pickMidi',getFile(1777));
   await standalone.waitForFunction(()=>document.getElementById('onlineStatus').dataset.kind==='warn');
   assert.equal(await standalone.locator('.shelfItem').count(),0);
@@ -149,6 +204,7 @@ const data=n=>fs.readFileSync(getFile(n)).toString('base64');
   await limited.goto(url);
   await limited.waitForSelector('#loading',{state:'hidden',timeout:22000});
   await limited.click('#showLibrary');await limited.waitForSelector('#online[open]');
+  await limited.click('#libItem295');
   await limited.setInputFiles('#pickMidi',getFile(295));await limited.waitForSelector('#transport');
   await limited.click('#showLibrary');await limited.waitForSelector('#online[open]');
   assert.match(await limited.innerText('#onlineStatus'),/仅本次/);

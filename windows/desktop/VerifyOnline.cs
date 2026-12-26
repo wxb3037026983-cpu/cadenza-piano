@@ -38,10 +38,10 @@ sealed partial class PianoWindow {
             if(!summary.Contains("\"ok\":true"))continue;
             int requests=qaScores;
             File.AppendAllText(log,label+" network requests: "+requests+"\n");
-            if(requests!=(offline?0:2))throw new Exception("Request count "+requests);
+            if(requests!=(offline?0:5))throw new Exception("Request count "+requests);
             if(!offline){
                 for(int k=0;k<35&&!File.Exists(midi);k++)await Task.Delay(200);
-                Mutopia.Verify(Mutopia.Find("1777"),File.ReadAllBytes(midi));
+                ScoreCatalog.Verify(ScoreCatalog.Find("1777"),File.ReadAllBytes(midi));
             }
             File.AppendAllText(log,"PASS "+label+"\n");
             return;

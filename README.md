@@ -4,17 +4,24 @@ Cadenza 是一台可以离线演奏的 88 键三角钢琴，支持电脑键盘�
 
 | 选择版本 | 适合的使用方式 |
 | --- | --- |
-| **[Windows x64 · v1.5.0-preview.1](https://github.com/wxb3037026983-cpu/cadenza-piano/releases/tag/v1.5.0-preview.1)** | 下载 Windows 便携包，完整解压后运行 Cadenza.exe。可导入 PDF、五线谱图片、MusicXML、MXL 和 MIDI 并自动演奏 |
-| [浏览器单文件版 · v1.1.0](https://github.com/wxb3037026983-cpu/cadenza-piano/releases/tag/v1.1.0) | 直接打开 HTML 弹奏和播放内置曲目，不含 Windows 版的自动识谱组件 |
+| **[Windows x64 · v1.6.0-preview.2](https://github.com/Haeney/cadenza-piano/releases/tag/v1.6.0-preview.2)** | [下载便携包](https://github.com/Haeney/cadenza-piano/releases/download/v1.6.0-preview.2/Cadenza-v1.6.0-preview.2-Windows-x64.zip)，完整解压后运行 Cadenza.exe。含 400 项在线曲目及乐章、整部连播和本机自动识谱 |
+| [Windows x64 · 上一版 v1.5.0-preview.1](https://github.com/Haeney/cadenza-piano/releases/tag/v1.5.0-preview.1) | 支持 PDF、五线谱图片、MusicXML、MXL 和 MIDI 文件导入与自动演奏 |
+| [浏览器单文件版 · v1.1.0](https://github.com/Haeney/cadenza-piano/releases/tag/v1.1.0) | 直接打开 HTML 弹奏和播放内置曲目，不含 Windows 版的自动识谱组件 |
 
 > [!WARNING]
 > **自动识谱是预览功能，识别精度有限。** PDF 和图片可能出现漏音、漏小节、节奏、速度、力度或反复错误，即使可以起播也请先试听。优先使用同版 MusicXML 或 MIDI。详见 [Windows 版说明与实测范围](windows/README.md)。
 
-### 当前开发版 · Windows v1.6.0-preview.1
+### 从《月光奏鸣曲》开始
 
-新增在线曲库。本地构建后启动 Cadenza.exe，按 Ctrl + K，选择曲目，点“下载并演奏”。可按中英文曲名、作曲家和作品号搜索 154 个选录曲目及乐章，支持收藏、另存 MIDI 和断网重播。曲目索引内置，只有下载新曲目时需要连接 Mutopia。个人乐谱仍由本机处理。
+1. 在 Windows 版按 **Ctrl + K** 打开“在线曲库”，输入“月光奏鸣曲”、Moonlight 或 Op. 27 No. 2。也可以直接打开“精选”浏览 50 项作品与乐章。
+2. 想单听一个乐章，点“下载并演奏”。想从第一乐章听到终曲，点 **“下载并连播 · 3 乐章”**。已经保存的乐章自动跳过下载，播放条支持切换乐章、暂停、调速与跟谱。
+3. 下次在“已下载”或“我的乐谱”中离线重播。收藏、搜索和个人乐谱留在本机。Windows 版还支持另存 MIDI。
 
-本地开发版尚未发布。上表链接指向上一版和原浏览器版。详见 [Windows 构建说明](windows/README.md) 和 [在线曲库来源](windows/catalog/SOURCES.md)。自动识谱引擎沿用 v1.5 预览版。
+![Windows 在线曲库与贝多芬月光奏鸣曲](windows/catalog/library.png)
+
+曲库共 **400 项**，每个乐章单独计数。支持 39 部作品整部连播，含贝多芬全部 32 首钢琴奏鸣曲的 102 个乐章。另有肖邦《幻想即兴曲》、李斯特《爱之梦》第三首、德彪西《月光》和《野蜂飞舞》钢琴改编等。从曲库搜索“土耳其进行曲”等内置示范曲可直接演奏，内置入口不增加在线曲目数。
+
+279 项按需从 Mutopia 下载。其余 121 项由项目曲库提供，Windows 便携包附带校验副本，连接失败时可以使用。在线曲库使用数字谱，省去图像识谱步骤。速度、反复和装饰音按所选文件播放，双手参考谱可能简化复调。详见 [曲库来源](windows/catalog/SOURCES.md)、[验证方法](windows/catalog/README.md) 和 [Windows 使用及构建说明](windows/README.md)。
 
 ## 浏览器单文件版 v1.1
 
@@ -37,7 +44,7 @@ Cadenza 是一台可以离线演奏的 88 键三角钢琴，支持电脑键盘�
 
 ## 下载浏览器单文件版
 
-浏览器版本可在 [v1.1.0 发布页](https://github.com/wxb3037026983-cpu/cadenza-piano/releases/tag/v1.1.0) 下载。
+浏览器版本可在 [v1.1.0 发布页](https://github.com/Haeney/cadenza-piano/releases/tag/v1.1.0) 下载。
 
 | 文件 | 用途 |
 | --- | --- |

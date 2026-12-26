@@ -438,6 +438,9 @@ function midi(bytes){
  const count=v.getUint16(10),ppq=v.getUint16(12),format=v.getUint16(8);
  requireOK(text(0)==='MThd'&&v.getUint32(4)>=6&&[0,1].includes(format)&&count>0&&count<=512&&ppq>0&&ppq<32768,'支持按拍计时的标准 MIDI 0 型和 1 型文件。');
  const meters=[[0,'4/4']],tonalities=[[0,'C']],tracks=new Map(),pedals=[];
+ // Some performances supply explicit measure boundaries for pickups, split repeats
+ // and unmetered cadenzas. Ignore an incomplete map and use the normal MIDI clock.
+ const lines=[];let mapEnd=-1;
  let p=8+v.getUint32(4),max=0,ev=0;
  for(let track=0;track<count;track++){
    requireOK(text(p)==='MTrk','MIDI 音轨不完整。');
@@ -459,6 +462,11 @@ function midi(bytes){
        if(type===81&&length===3){const us=(bytes[p]<<16)|(bytes[p+1]<<8)|bytes[p+2];if(us)music.tempos.push([q,6e7/us])}
        if(type===88&&length>=2&&bytes[p]&&bytes[p]<=64&&bytes[p+1]<=6)meters.push([q,bytes[p]+'/'+(2**bytes[p+1])]);
        if(type===89&&length>=2)tonalities.push([q,keyName(v.getInt8(p),bytes[p+1])]);
+       if(track===0&&type===6&&length===13&&text(p)==='Cade'&&lines.length<=MAX_BARS){
+          const flag=String.fromCharCode(...bytes.subarray(p,p+length));
+          if(flag==='Cadenza/1/bar')lines.push(q);
+          if(flag==='Cadenza/1/end')mapEnd=q;
+       }
        p+=length;if(type===47){p=end;break}
      }else if(code===240||code===247){const length=vlq();p+=length;requireOK(p<=end)}
      else{
@@ -491,11 +499,14 @@ function midi(bytes){
  const sorted=[...tracks].sort((a,b)=>a[1][0]/a[1][1]-b[1][0]/b[1][1]);
  for(const n of music.notes)n.staff=sorted.length===2?(n.track===sorted[0][0]?2:1):n.n<60?2:1;
  meters.sort((a,b)=>a[0]-b[0]);tonalities.sort((a,b)=>a[0]-b[0]);
+ const mapped=lines.length>0&&lines.length<=MAX_BARS&&lines[0]===0&&mapEnd>=max-.000001&&mapEnd<=max+64&&
+   lines.every((q,i)=>{const span=(lines[i+1]??mapEnd)-q;return span>=.0625&&span<=32});
  for(let q=0,m=0,k=0;q<max-.000001;){
    requireOK(music.bars.length<MAX_BARS,'乐谱过长，请分段导入。');
    while(meters[m+1]?.[0]<=q+.000001)m++;
    while(tonalities[k+1]?.[0]<=q+.000001)k++;
-   const meter=meters[m][1],len=Math.min(lenFor(meter),(meters[m+1]?.[0]??Infinity)-q);
+   const meter=meters[m][1],len=mapped?(lines[music.bars.length+1]??mapEnd)-q:
+     Math.min(lenFor(meter),(meters[m+1]?.[0]??Infinity)-q);
    music.bars.push({q,len,meter,key:tonalities[k][1]});q+=len;
  }
  return music;
@@ -585,8 +596,31 @@ function combine(raw,part){
  for(const what of ['tempos','pedal'])for(const [at,x] of part[what])raw[what].push([at+start,x]);
  requireOK(raw.notes.length<=MAX_NOTES&&raw.bars.length<=MAX_BARS,'乐谱太长，请按页码分段导入。');
 }
+// Each movement has its own time origin, bar map, tempos and damper events.
+// Use its standalone performance unchanged, including the natural release tail.
+// Concatenating raw beats instead would pad pickups and truncate final chords.
+async function series(buffers,title){
+ const movements=[],notes=[],bars=[],pedals=[],tempoTrack=[];
+ let duration=0,missed=0,compact=false,first;
+ for(const buf of buffers){
+   const part=await window.CadenzaFiles.parse([buf],title,'MIDI');
+   first??=part;
+   requireOK(notes.length+part.notes.length<=MAX_NOTES&&bars.length+part.score.bars.length<=MAX_BARS&&
+      duration+part.duration<12*3600,'全曲太长，请按乐章分别演奏。');
+   movements.push({start:duration,bar:bars.length,bpm:part.bpm});
+   const at=t=>duration+t;
+   for(const [start,n,d,v] of part.notes)notes.push([at(start),n,d,v]);
+   for(const [start,end] of part.pedals)pedals.push([at(start),at(end)]);
+   tempoTrack.push([duration,part.bpm]);
+   for(const [start,bpm] of part.tempoTrack)tempoTrack.push([at(start),bpm]);
+   for(const b of part.score.bars)bars.push({...b,start:at(b.start),end:at(b.end),rt:b.rt.map(at),lt:b.lt.map(at)});
+   duration+=part.duration;missed+=part.missed;compact||=part.compact;
+ }
+ return {...first,score:{...first.score,bars},duration,movements,notes,pedals,tempoTrack,missed,compact};
+}
 window.CadenzaFiles={
  async parse(buffers,title,format){
+   if(format==='MIDI'&&buffers.length>1)return series(buffers,title);
    const raw=newPiece();
    for(const buf of buffers){
      const bytes=new Uint8Array(buf);

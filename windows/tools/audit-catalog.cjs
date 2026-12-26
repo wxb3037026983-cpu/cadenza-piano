@@ -1,5 +1,5 @@
 'use strict';
-// Default: local metadata only. Passing a directory of <Mutopia ID>.mid
+// Default: local metadata only. Passing a directory of <catalog ID>.mid
 // fixtures checks the original bytes, parser, and both staves of every measure.
 const assert=require('node:assert/strict');
 const crypto=require('node:crypto');
@@ -10,6 +10,15 @@ const catalog=require('../catalog/scores.json');
 global.window={};
 require('../src/notate.js');
 require('../src/import.js');
+function suites(items){
+  const all=new Map();
+  for(const t of items)if(t.suite){
+    if(!all.has(t.suite))all.set(t.suite,[]);
+    all.get(t.suite).push(t);
+  }
+  for(const list of all.values())list.sort((a,b)=>a.movement-b.movement);
+  return all;
+}
 function auditIndex(items){
   const ids=new Set(),paths=new Set(),hashes=new Set();
   assert(items.length>0);
@@ -24,6 +33,27 @@ function auditIndex(items){
     for(const k of ['bytes','notes','duration','bars','bpm'])check(Number.isSafeInteger(t[k])&&t[k]>0,k);
     for(const k of ['title','composer','latin','original','category','edition'])check(typeof t[k]==='string'&&t[k].trim(),k);
     check(typeof t.aliases==='string'&&typeof t.opus==='string','search aliases');
+    check(t.provider===undefined||t.provider==='cadenza','provider');
+    check(!t.featured||t.featured===true,'featured');
+    if(t.provider==='cadenza'){
+      check(t.id>=100000&&t.path==='midi/'+t.id+'.mid','local resource');
+      const url=new URL(t.source);
+      check(url.protocol==='https:'&&['github.com','noctavepiano.com','www.mutopiaproject.org'].includes(url.host),'edition');
+      const data=fs.readFileSync(path.resolve(__dirname,'../catalog',t.path));
+      check(data.length===t.bytes&&data.subarray(0,4).toString()==='MThd'&&
+         crypto.createHash('sha256').update(data).digest('hex')===t.sha256,'local backup');
+    }else check(t.id<100000,'Mutopia id');
+  }
+  const groups=suites(items);
+  for(const [key,parts] of groups){
+    assert(parts[0].work&&parts.length>1&&parts.every((t,i)=>t.movement===i+1&&t.parts===parts.length&&
+       t.work===parts[0].work&&t.composer===parts[0].composer),key+' incomplete or mixed');
+  }
+  for(let i=1;i<=32;i++)assert(groups.has('beeth-'+i),'Sonata '+i);
+  assert.deepEqual(groups.get('beeth-14').map(t=>t.id),[100141,100142,100143]);
+  assert.equal(items.filter(t=>t.suite?.startsWith('beeth-')).length,102);
+  for(const t of items.filter(t=>!t.suite)){
+    assert(!t.movement&&!t.parts,'orphan movement '+t.id);
   }
 }
 async function auditFiles(dir){
@@ -55,6 +85,29 @@ async function auditFiles(dir){
       checked.add(music);
     }
   }
+  const groups=suites(catalog);
+  for(const [key,parts] of groups){
+    const buffers=parts.map(t=>Uint8Array.from(fs.readFileSync(path.join(dir,t.id+'.mid'))).buffer);
+    const piece=await window.CadenzaFiles.parse(buffers,parts[0].work,'MIDI');
+    const sum=what=>parts.reduce((s,t)=>s+t[what],0);
+    assert.equal(piece.notes.length,sum('notes'),key);
+    assert.equal(piece.score.bars.length,sum('bars'),key);
+    assert.equal(piece.missed,0,key);
+    assert.equal(piece.movements.length,parts.length,key);
+    assert(parts.every(t=>t.totalDuration===Math.floor(piece.duration)),key);
+    for(const [i,m] of piece.movements.entries()){
+      assert.equal(m.bpm,parts[i].bpm,key);
+      assert.equal(m.bar,parts.slice(0,i).reduce((s,t)=>s+t.bars,0),key);
+      const next=piece.movements[i+1]?.start??piece.duration;
+      assert.equal(Math.floor(next-m.start),parts[i].duration,key);
+      assert.equal(piece.notes.filter(n=>n[0]>=m.start&&n[0]+n[2]<next).length,parts[i].notes,key);
+      for(const b of piece.score.bars.slice(m.bar,m.bar+parts[i].bars)){
+        assert(b.start>=m.start&&b.start<next,key);
+        assert([...b.rt,...b.lt].every(t=>t>=m.start-1e-3&&t<=b.end+1e-3),key);
+      }
+    }
+  }
+  console.log('PASS',groups.size,'complete multi-movement works');
 }
 if(require.main===module)(async()=>{
   auditIndex(catalog);

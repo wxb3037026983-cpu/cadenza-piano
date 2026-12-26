@@ -184,3 +184,39 @@
   .libControls{height:37px}
   #scoreDetails{max-height:39dvh}
 }
+
+/* Multi-movement works and a short curated selection. */
+#onlineMovement{color:#80592e;line-height:1.45;font:italic 14px/1.5 var(--serif);margin:-7px 0 12px}
+#playSuite{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;min-height:38px;margin:9px 0 0;border:1px solid #dfcfb7;border-radius:9px;color:var(--bronze);background:#fffaf3;font-size:13px}
+#playSuite i,#playSuite svg{width:14px;height:14px}
+#playSuite:hover{background:#f0e5d6}
+#playSuite small{color:#7b6d5e;font:12px 'Segoe UI',sans-serif}
+#scoreDetails.hasSuite{gap:15px}
+#scoreDetails.hasSuite .scoreCover{max-height:145px}
+#scoreDetails.hasSuite #onlineStatus{margin-top:12px}
+#scoreDetails.hasSuite .libNumbers{padding:10px 0}
+#coverComposer{overflow-wrap:anywhere}
+#classicMatch{display:flex;align-items:center;justify-content:space-between;width:100%;flex:none;color:#704c22;border:1px solid #e4d4be;background:#faf4e9;border-radius:10px;padding:12px 14px;font-size:14px;gap:10px;text-align:left}
+#classicMatch strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#classicMatch small{white-space:nowrap}
+#classicMatch:hover{background:#f2e6d3}
+#libraryTabs{gap:clamp(11px,1.5vw,23px)}
+#sourceText{white-space:pre-line;user-select:text;overflow-wrap:anywhere}
+#online #playSuite[hidden],#online #classicMatch[hidden]{display:none}
+@media(max-height:735px) and (min-width:701px){
+ #scoreDetails.hasSuite{gap:11px;padding-block:15px}
+ #scoreDetails.hasSuite .scoreCover{max-height:clamp(64px,15vh,110px)}
+ #scoreDetails.hasSuite #onlineStatus{margin-top:7px}
+ #scoreDetails.hasSuite .libSource{margin-top:6px}
+ #scoreDetails.hasSuite #onlineAuthor{margin-bottom:10px}
+}
+@media(max-width:930px){#resultCount{display:none}#librarySort{margin-left:auto}}
+@media(max-width:700px),(max-height:485px){
+ #playSuite{min-height:30px;margin-top:5px}
+ #scoreDetails.hasSuite .libNumbers{padding:3px 0}
+ #scoreDetails.hasSuite #onlineStatus{margin-top:0}
+ #onlineMovement{margin:0;font-size:12px}
+ #scoreDetails.hasSuite{gap:6px 13px}
+}
+@media(max-width:510px){#libraryTabs{gap:10px}#online #librarySort{width:80px}}
+@media(max-width:390px){#libraryTabs small{display:none}#libraryTabs{gap:9px}#online #librarySort{width:72px}}

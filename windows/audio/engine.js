@@ -101,7 +101,8 @@
       for (let i = 0; i < bytes.length; i++) data[i] = bytes.charCodeAt(i);
       const task = this.decoder.decodeAudioData(data.buffer).then(buffer => {
         this.buffers.set(id, buffer);
-        if (this.buffers.size > 104) {
+        // Keep the preferred 88 plus room for upcoming quiet / loud chords.
+        if (this.buffers.size > 120) {
           for (const other of this.buffers.keys()) {
             const n = parseInt(other, 10);
             if (other !== n + layerFor(n, this.preferred)) {
@@ -170,7 +171,7 @@
       }
     }
 
-    noteOn(midi, velocity = .75) {
+    noteOn(midi, velocity = .75, automatic = false) {
       if (!Number.isInteger(midi) || !bank[midi]) return;
       const v = clamp(velocity);
       if (!v) return this.noteOff(midi);
@@ -185,7 +186,20 @@
       const voice = {midi, v, layer, down:true, damped:false, source:null};
       this.held.set(midi, voice);
       this.voices.add(voice);
-      const buffer = this.buffers.get(midi + layer);
+      let buffer = this.buffers.get(midi + layer);
+      if (!buffer && automatic) {
+        // A seek or slow decoder can leave a sample pending on the beat.
+        // Sound this key on time using its nearest ready layer. Preserve the
+        // requested velocity and warm the preferred recording for the next hit.
+        for (const alt of (layer === 'pp' ? ['mf','ff'] : layer === 'ff' ? ['mf','pp'] : ['pp','ff'])) {
+          const loaded = this.buffers.get(midi + alt);
+          if (!loaded) continue;
+          buffer = loaded;
+          voice.layer = alt;
+          this.decode(midi, layer).catch(error => console.error('钢琴录音预载失败', midi, error));
+          break;
+        }
+      }
       if (buffer) this.strike(voice, buffer);
       else this.decode(midi, layer).then(decoded => this.strike(voice, decoded))
         .catch(error => {

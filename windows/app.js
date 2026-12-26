@@ -129,7 +129,7 @@ function press(id,midi,v=velocity){
   byCode.set(id,midi);down.set(midi,(down.get(midi)||0)+1);
   latched.delete(midi);keys[midi].classList.remove('ringing');
   keys[midi].classList.add('active');view?.key(midi,true);
-  audio?.noteOn(midi,soft?v*.55:v);feedback();
+  audio?.noteOn(midi,soft?v*.55:v,String(id).startsWith('demo'));feedback();
 }
 function lift(id){
   if(!byCode.has(id))return;
@@ -302,8 +302,10 @@ function changeSpeed(){
 $('bpm').onchange=()=>{
   if(!song?.piece.format)return;
   const p=song.piece;
-  p.chosen=Math.min(320,Math.max(20,Math.round(+$('bpm').value||p.bpm)));
-  $('bpm').value=p.chosen;
+  const base=p.movements?.[song.chapter]?.bpm||p.bpm;
+  const chosen=Math.min(320,Math.max(20,Math.round(+$('bpm').value||base)));
+  p.chosen=p.bpm*chosen/base;
+  $('bpm').value=chosen;
   changeSpeed();desk.update(song.paused?song.at:elapsed());
 };
 const desk=window.createMusicDesk(collections,{
@@ -362,6 +364,20 @@ function stopDemo(switching=false){
   markTrack();
 }
 function showPosition(t){
+  const chapters=song.piece.movements;
+  if(chapters){
+    const i=Math.max(0,chapters.findLastIndex(m=>m.start<=t));
+    if(song.chapter!==i){
+      song.chapter=i;
+      const label=$('transport').querySelector('strong');
+      const movement=chapters[i],p=song.piece;
+      const names=movement.name.split(' · ');
+      label.textContent=names.length===2?names[1]+' · '+names[0]:movement.name;
+      label.title=p.composer+' · '+movement.name+' · '+(i+1)+' / '+chapters.length;
+      $('bpm').value=Math.round(movement.bpm*(p.chosen||p.bpm)/p.bpm);
+      $('bpmBox').title='当前乐章起速 '+movement.bpm+' BPM。调速会按相同比例影响全曲。';
+    }
+  }
   desk.update(t);
   const total=song.piece.duration;
   seek.value=t;
@@ -379,8 +395,10 @@ function tick(){
     else stopDemo();
     return;
   }
-  // Decode ahead of the beat, especially for pp and ff samples outside the default cache.
-  while(song.warm<song.events.length&&song.events[song.warm][0]<=t+.67){
+  // Keep the warm-up window in wall time when the tempo is increased.
+  // Bound the score-time span so long, dense passages cannot evict the next chord.
+  const ahead=Math.min(3,Math.max(.75,speed*.75));
+  while(song.warm<song.events.length&&song.events[song.warm][0]<=t+ahead){
     const [,action,n,v]=song.events[song.warm++];
     if(action===2)audio?.warmNote(n,soft?v*.55:v).catch(failSound);
   }
@@ -408,7 +426,9 @@ function playDemo(group,index,all,at=0){
   $('pause').firstElementChild.innerHTML=icon('pause');title($('pause'),'暂停');
   seek.max=piece.duration;
   $('bpmBox').hidden=!piece.format;
-  $('previous').hidden=$('next').hidden=group==='mine'&&library.length===1;
+  $('previous').hidden=$('next').hidden=!piece.movements&&group==='mine'&&library.length===1;
+  title($('previous'),piece.movements?'上一乐章':'上一首');
+  title($('next'),piece.movements?'下一乐章':'下一首');
   if(piece.format){
     $('bpm').value=piece.chosen||piece.bpm;
     $('bpmBox').title=(piece.tempoName?piece.tempoName+' · ':'')+(piece.defaultTempo?'未读到起速，默认 ':piece.estimated?'按文字速度建议 ':piece.revised?'校订演奏起速 ':'基础速度 ')+piece.bpm+' BPM。修改起速时保留曲中速度变化。';
@@ -421,6 +441,14 @@ function playDemo(group,index,all,at=0){
 }
 function skip(delta){
   if(!song)return;
+  const movements=song.piece.movements;
+  if(movements){
+    const i=((song.chapter||0)+delta+movements.length)%movements.length;
+    clearDemoNotes();song.seeking=false;song.at=movements[i].start;
+    showPosition(song.at);
+    if(!song.paused)resumeDemo();
+    return;
+  }
   const len=collections[song.group].length;
   playDemo(song.group,(song.index+delta+len)%len,song.all);
 }
@@ -464,20 +492,27 @@ seek.onchange=seek.onpointercancel=seek.onblur=()=>{
   if(!song.paused)resumeDemo();
 };
 window.createLocalScores({
-  $,icon,toast,hideMenu:()=>menu(false),prepare:()=>{panic();menu(false);audio?.unlock().catch(failSound)},
+  $,icon,toast,classic:i=>playDemo('classics',i,false),hideMenu:()=>menu(false),prepare:()=>{panic();menu(false);audio?.unlock().catch(failSound)},
   async play(piece){
     await audio?.ready;
-    if(!library.includes(piece)){library.push(piece);desk.refresh()}
+    if(!library.includes(piece)){
+      const existing=piece.id&&library.findIndex(p=>p.id===piece.id);
+      if(Number.isInteger(existing)&&existing>=0)library[existing]=piece;
+      else library.push(piece);
+      desk.refresh();
+    }
     await Promise.all(piece.notes.filter(n=>n[0]<.9).map(n=>audio?.warmNote(n[1],n[3]).catch(failSound)));
     playDemo('mine',library.indexOf(piece),false);
   },
   remove(key){
-    const i=library.findIndex(item=>item.id===key);
-    if(i<0)return;
-    if(song?.group==='mine'){
-      if(song.index===i)stopDemo();else if(song.index>i)song.index--;
+    for(let i=library.length-1;i>=0;i--){
+      if(library[i].id!==key&&!library[i].sources?.includes(key))continue;
+      if(song?.group==='mine'){
+        if(song.index===i)stopDemo();else if(song.index>i)song.index--;
+      }
+      library.splice(i,1);
     }
-    library.splice(i,1);desk.refresh();
+    desk.refresh();
   }
 });
 function loadView(){

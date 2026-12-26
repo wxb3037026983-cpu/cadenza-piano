@@ -38,15 +38,15 @@ sealed partial class PianoWindow {
             scoreRequestID = id;
             scoreRequest = pending;
             try {
-                var item = Mutopia.Find(key);
-                byte[] midi = await Mutopia.Fetch(item, pending.Token);
+                var item = ScoreCatalog.Find(key);
+                byte[] midi = await ScoreCatalog.Fetch(item, pending.Token);
                 response = "scoreData|" + id + "|" + Convert.ToBase64String(midi);
             } catch(InvalidDataException ex) {
                 response = "scoreError|" + id + "|" + ex.Message;
             } catch(OperationCanceledException) {
                 response = "scoreError|" + id + "|下载超时。请检查网络后重试，已下载的曲目仍可演奏。";
             } catch(Exception) {
-                response = "scoreError|" + id + "|暂时连不上 Mutopia。请检查网络后重试，或从“已下载”中选曲。";
+                response = "scoreError|" + id + "|暂时连不上曲源。请检查网络后重试，或从“已下载”中选曲。";
             }
             if(scoreRequest != pending) return;  // Cancelled, closed or navigated.
             scoreRequest = null;
@@ -56,15 +56,18 @@ sealed partial class PianoWindow {
     }
 }
 
-static class Mutopia {
+static class ScoreCatalog {
     public sealed class Item {
         public int id {get;set;}
         public string path {get;set;}
+        public string provider {get;set;}
+        public bool Hosted {get {return provider=="cadenza";}}
         public string sha256 {get;set;}
         public int bytes {get;set;}
     }
     const int Limit = 256 * 1024;
     const string Origin = "https://www.mutopiaproject.org/ftp/";
+    const string Classics = "https://raw.githubusercontent.com/Haeney/cadenza-piano/v1.6.0-preview.2/windows/catalog/";
     static readonly Lazy<Dictionary<string,Item>> entries =
         new Lazy<Dictionary<string,Item>>(ReadCatalog);
     static readonly Lazy<HttpClient> http = new Lazy<HttpClient>(CreateHttp);
@@ -76,6 +79,8 @@ static class Mutopia {
             var dict = new Dictionary<string,Item>(StringComparer.Ordinal);
             foreach(Item item in items) {
                 if(item.id < 1 || item.bytes < 22 || item.bytes > Limit ||
+                   (item.provider != null && !item.Hosted) ||
+                   (item.Hosted && item.path != "midi/"+item.id.ToString(System.Globalization.CultureInfo.InvariantCulture)+".mid") ||
                    !Regex.IsMatch(item.path, @"\A(?:[a-zA-Z0-9_-][a-zA-Z0-9_.-]*/)+[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.mid\z") ||
                    !Regex.IsMatch(item.sha256, @"\A[0-9a-f]{64}\z"))
                     throw new InvalidDataException("曲目索引无效，请重新解压完整的 Cadenza。");
@@ -118,16 +123,47 @@ static class Mutopia {
     }
 
     public static async Task<byte[]> Fetch(Item item, CancellationToken token) {
+        if(item.Hosted) {
+            // New transcriptions also ship as a verified backup for networks that
+            // cannot reach the download host. Never accept a mismatched response.
+            try {
+                if(System.Net.NetworkInformation.NetworkInterface.GetIsNetworkAvailable())
+                    return await Download(item,token).ConfigureAwait(false);
+            } catch(OperationCanceledException) { token.ThrowIfCancellationRequested(); }
+              catch(HttpRequestException) { }
+            return LocalCopy(item,token);
+        }
+        return await Download(item,token).ConfigureAwait(false);
+    }
+
+    public static byte[] LocalCopy(Item item, CancellationToken token) {
+        token.ThrowIfCancellationRequested();
+        if(!item.Hosted)throw new InvalidDataException("这首曲目需要联网下载。");
+        using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream("Cadenza.Midi."+item.id.ToString(System.Globalization.CultureInfo.InvariantCulture))) {
+            if(stream==null || stream.Length!=item.bytes)throw new InvalidDataException("曲源连接失败，备用文件不可用。请重新解压完整程序。");
+            byte[] data=new byte[item.bytes];
+            for(int i=0;i<data.Length;){
+                token.ThrowIfCancellationRequested();
+                int n=stream.Read(data,i,data.Length-i);
+                if(n<=0)throw new InvalidDataException("备用文件不完整。");
+                i+=n;
+            }
+            Verify(item,data);
+            return data;
+        }
+    }
+
+    public static async Task<byte[]> Download(Item item,CancellationToken token) {
         // No cross-host redirects or cookies. Buffering is capped and cancellable.
         // Retry a transient connection failure once, never retry changed content.
         for(int attempt=0;;attempt++) {
             token.ThrowIfCancellationRequested();
             using(var timeout=CancellationTokenSource.CreateLinkedTokenSource(token)) {
-                timeout.CancelAfter(TimeSpan.FromSeconds(12));
+                timeout.CancelAfter(TimeSpan.FromSeconds(item.Hosted?4:12));
                 try {
-                    using(var res=await http.Value.GetAsync(Origin+item.path, HttpCompletionOption.ResponseContentRead,timeout.Token).ConfigureAwait(false)) {
+                    using(var res=await http.Value.GetAsync((item.Hosted?Classics:Origin)+item.path, HttpCompletionOption.ResponseContentRead,timeout.Token).ConfigureAwait(false)) {
                         if(res.StatusCode!=HttpStatusCode.OK) {
-                            if((int)res.StatusCode>=500)throw new HttpRequestException();
+                            if(item.Hosted || (int)res.StatusCode>=500)throw new HttpRequestException();
                             if((int)res.StatusCode==429)throw new InvalidDataException("曲源暂时繁忙，请稍后再试。");
                             throw new InvalidDataException("曲源暂时无法提供此文件，请稍后重试或换一首。");
                         }
@@ -137,9 +173,9 @@ static class Mutopia {
                         return data;
                     }
                 } catch(HttpRequestException) {
-                    if(attempt!=0)throw;
+                    if(item.Hosted || attempt!=0)throw;
                 } catch(OperationCanceledException) {
-                    if(token.IsCancellationRequested || attempt!=0)throw;
+                    if(item.Hosted || token.IsCancellationRequested || attempt!=0)throw;
                 }
             }
             await Task.Delay(450,token).ConfigureAwait(false);

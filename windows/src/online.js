@@ -13,8 +13,8 @@ const clock=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
 const starKey='cadenza1.catalogStars';
 const colors=['#254d48','#773e33','#2f455e','#655033','#554262','#3d535b'];
 const nameOf=t=>t.title+(t.opus?' · '+t.opus:'');
-const direct=t=>'https://www.mutopiaproject.org/ftp/'+t.path;
-const site=t=>'https://www.mutopiaproject.org/cgibin/piece-info.cgi?id='+t.id;
+const direct=t=>(t.provider==='cadenza'?'https://raw.githubusercontent.com/Haeney/cadenza-piano/v1.6.0-preview.2/windows/catalog/':'https://www.mutopiaproject.org/ftp/')+t.path;
+const site=t=>t.source||'https://www.mutopiaproject.org/cgibin/piece-info.cgi?id='+t.id;
 function node(tag,cls,text){
  const b=document.createElement(tag);if(cls)b.className=cls;if(text!=null)b.textContent=text;return b;
 }
@@ -38,7 +38,7 @@ async function checkBytes(item,buffer){
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
  if(hash!==item.sha256)throw Error('文件校验未通过，未导入。请确认曲目或稍后重试。');
 }
-window.createOnlineLibrary=({$,icon,host,ready,openable,hideMenu,find,store,listen,exportMidi,openLocal,forget})=>{
+window.createOnlineLibrary=({$,icon,host,ready,openable,hideMenu,find,store,listen,exportMidi,openLocal,forget,classic})=>{
  const modal=$('online'),list=$('scoreResults'),details=$('scoreDetails');
  const input=$('scoreQuery'),author=$('composerFilter'),genre=$('genreFilter'),sort=$('librarySort');
  const tabs=[...$('libraryTabs').querySelectorAll('[data-scope]')];
@@ -47,6 +47,30 @@ window.createOnlineLibrary=({$,icon,host,ready,openable,hideMenu,find,store,list
  const byName=(a,b)=>collator.compare(a.composer,b.composer)||collator.compare(a.opus,b.opus)||collator.compare(a.title,b.title);
  const names=[...new Set(all.map(t=>t.composer))].sort(collator.compare);
  const index=new Map(all.map(t=>[t.id,t]));
+ const groups=new Map();
+ for(const t of all)if(t.suite){
+    if(!groups.has(t.suite))groups.set(t.suite,[]);
+    groups.get(t.suite).push(t);
+ }
+ for(const items of groups.values())items.sort((a,b)=>a.movement-b.movement);
+ function whole(t){
+   const group=groups.get(t?.suite);
+   return group?.length===t?.parts&&group?.every((v,i)=>v.movement===i+1&&v.parts===group.length)?group:null;
+ }
+ // These local demonstrations have no matching score in the download catalog.
+ // Surface them when the user searches, keeping the online item count separate.
+ const localNames=[
+   [1,'肖邦 夜曲 降E夜曲 降E大调夜曲 Chopin Nocturne Op9No2 Op92 xiaobang yequ'],
+   [2,'莫扎特 土耳其进行曲 Turkish March Mozart Alla Turca K331 KV331 tuerqijinxingqu'],
+   [4,'巴赫 C大调前奏曲 平均律 第一首 Bach Prelude in C BWV846 bahe qianzouqu'],
+   [8,'萨蒂 吉姆诺佩迪 裸体舞曲 第1号 Satie Gymnopedie No1 jimunuopeidi']
+ ].map(([i,alias])=>{
+   const t=window.PIANO_CLASSICS?.[i];
+   if(!t)return null;
+   return {i,t,terms:[alias,t.composer+t.title,t.composer+t.work,t.title,t.work].map(searchText)};
+ }).filter(Boolean);
+ const classicMatch=node('button',null);classicMatch.id='classicMatch';classicMatch.hidden=true;
+ const route=$('playSuite');
  let stars=new Set(),scope='all',visible=[],chosen=null,job=null,lastId=0,initial=true;
  try{const ids=JSON.parse(localStorage.getItem(starKey)||'[]');if(Array.isArray(ids))stars=new Set(ids.filter(id=>index.has(id)))}catch{}
  for(const name of names)author.add(new Option(name,name));
@@ -57,12 +81,23 @@ window.createOnlineLibrary=({$,icon,host,ready,openable,hideMenu,find,store,list
    const short=t.title.replace(/钢琴奏鸣曲|奏鸣曲|练习曲/g,'');
    const number=t.title.match(/第 (\d+) 乐章/)?.[1];
    const pieces=[t.title,cn,t.composer+t.title,t.composer+cn,short,t.composer+short,
-     t.composer,t.opus,alt,t.latin,t.original,t.aliases,t.category];
+     t.composer,t.opus,alt,t.latin,t.original,t.aliases,t.category,t.subtitle||'',t.work||''];
+   if(t.suite){
+     const seq=String(t.movement),work=t.work;
+     const opus=t.opus.replace(/No\./i,'');
+     pieces.push(work+seq,work+'第'+seq+'乐章',t.composer+work+'第'+seq+'乐章',t.latin+opus,
+       '第'+seq+'乐章',work.replace('奏鸣曲','')+seq,work.replace('奏鸣曲','')+'第'+seq+'乐章',
+       t.composer+work.replace('奏鸣曲','')+'第'+seq+'乐章',t.opus+'第'+seq+'乐章');
+     if(t.suite.startsWith('beeth-')){
+       const no=t.suite.split('-')[1];
+       pieces.push('第'+no+'号钢琴奏鸣曲','第'+no+'号奏鸣曲','贝多芬第'+no+'号钢琴奏鸣曲','贝多芬第'+no+'钢琴奏鸣曲','Beethoven Piano Sonata No '+no);
+     }
+   }
    if(number)pieces.push(short.replace('第 ',''),t.title.replace('第 '+number+' 乐章',number));
    t.terms=pieces.map(searchText);
    t.terms.push(norm(t.latin+t.opus),norm(t.latin+alt),norm(t.composer+t.opus),norm(t.composer+alt));
  }
- $('librarySize').textContent=all.length+' 首';
+ $('librarySize').textContent=all.length+' 项';
  cover($);
  const scopeBtn=(key)=>tabs.find(b=>b.dataset.scope===key);
  const downloaded=t=>{const rec=find(t.id);return !!rec&&!rec.temp};
@@ -96,17 +131,30 @@ window.createOnlineLibrary=({$,icon,host,ready,openable,hideMenu,find,store,list
     $('coverComposer').textContent=t.latin;
     $('onlineName').textContent=t.title;
     $('onlineAuthor').textContent=[t.composer,t.opus,t.category].filter(Boolean).join('  ·  ');
+    $('onlineMovement').hidden=!t.subtitle;
+    $('onlineMovement').textContent=t.subtitle||'';
+    const members=whole(t);
+    const available=members&&(host||members.every(v=>find(v.id)));
+    details.classList.toggle('hasSuite',Boolean(available));
+    route.hidden=!available;
+    if(available){
+      const missing=members.filter(v=>!find(v.id)).length;
+      route.querySelector('span').textContent=(missing?'下载并连播':'全曲连播')+' · '+members.length+' 乐章';
+      route.querySelector('small').textContent='约 '+clock(t.totalDuration);
+      route.title=missing?'依次下载尚未保存的 '+missing+' 个乐章，然后从第 1 乐章开始演奏':'从第 1 乐章起依次演奏已保存的乐章';
+    }
     $('onlineLength').textContent=clock(t.duration);
     $('onlineBPM').textContent=t.bpm+' BPM';$('onlineBPM').title='起始速度，可在演奏时调整';
     $('onlineBars').textContent=t.bars+' 小节';
-    $('sourceLabel').textContent='Mutopia Project  ·  MIDI';
-    $('sourceText').textContent=[t.original,t.edition,'Public Domain  ·  '+t.bytes.toLocaleString()+' 字节',site(t)].join('\n');
+    $('sourceLabel').textContent=t.provider==='cadenza'?'Cadenza  ·  MIDI':'Mutopia Project  ·  MIDI';
+    $('sourceText').textContent=[t.original,t.edition,(t.provider==='cadenza'?'公版谱源  ·  ':'Public Domain  ·  ')+t.bytes.toLocaleString()+' 字节',site(t),
+      t.provider==='cadenza'?'由项目曲库提供，连接失败时可读取程序内的校验副本。':''].filter(Boolean).join('\n');
     $('forgetScore').hidden=!saved;
     const get=$('getScore'),save=$('saveScore');
     get.innerHTML=icon(saved?'play':'cloud');
     get.append(document.createTextNode(saved?'演奏乐曲':host?'下载并演奏':'下载 MIDI'));
     save.textContent=saved?'另存 MIDI':host?'仅下载':'导入文件';
-    get.title=(saved?'从本机演奏 ':host?'下载到我的乐谱并演奏 ':'从 Mutopia 下载 ')+nameOf(t);
+    get.title=(saved?'从本机演奏 ':host?'下载到我的乐谱并演奏 ':'下载 MIDI ')+nameOf(t);
     save.title=saved?'另存为 MIDI 文件':host?'保存到我的乐谱，不打断当前演奏':'选择刚下载的 MIDI 文件';
     heart();
     if(saved)message(saved.temp?'仅本次可用，请另存 MIDI。':'已下载到“我的乐谱”，可离线演奏。',saved.temp?'warn':'ok');
@@ -133,14 +181,21 @@ window.createOnlineLibrary=({$,icon,host,ready,openable,hideMenu,find,store,list
     if(job)return;
     const pos=reset?0:list.scrollTop,terms=input.value.trim().split(/\s+/).map(searchText).filter(Boolean);
     visible=all.filter(t=>
-       (scope==='all'||(scope==='saved'?downloaded(t):stars.has(t.id)))&&
+       (scope==='all'||(scope==='featured'?t.featured:scope==='saved'?downloaded(t):stars.has(t.id)))&&
        (!author.value||t.composer===author.value)&&(!genre.value||genre.value===t.category)&&
        terms.every(word=>t.terms.some(term=>term.includes(word))||String(t.id)===word));
     if(sort.value==='short')visible.sort((a,b)=>a.duration-b.duration);
     if(sort.value==='long')visible.sort((a,b)=>b.duration-a.duration);
     if(sort.value==='composer')visible.sort(byName);
     for(const tab of tabs)tab.setAttribute('aria-pressed',String(scope===tab.dataset.scope));
-    $('resultCount').textContent=visible.length+' 首';
+    const builtin=terms.length&&scope==='all'&&!genre.value&&localNames.find(({t,terms:words})=>
+       (!author.value||author.value===t.composer)&&terms.every(w=>words.some(v=>v.includes(w))));
+    $('resultCount').textContent=visible.length+' 项';
+    classicMatch.remove();classicMatch.hidden=!builtin;
+    if(builtin){
+       classicMatch.replaceChildren(node('strong','',builtin.t.title+' · '+builtin.t.composer),node('small','','内置演奏 ▶'));
+       classicMatch.onclick=()=>{if(!job){modal.close();classic(builtin.i)}};
+    }
     counts();
     const fragment=document.createDocumentFragment();
     visible.forEach((t,i)=>{
@@ -158,6 +213,7 @@ window.createOnlineLibrary=({$,icon,host,ready,openable,hideMenu,find,store,list
        row.append(marks,node('time','',clock(t.duration)));
        fragment.append(row);
     });
+    if(builtin&&visible.length)fragment.prepend(classicMatch);
     list.replaceChildren(fragment);
     list.removeAttribute('aria-activedescendant');
     const next=(!reset&&visible.includes(chosen))?chosen:visible[0];
@@ -169,6 +225,11 @@ window.createOnlineLibrary=({$,icon,host,ready,openable,hideMenu,find,store,list
        const filtered=!!(terms.length||author.value||genre.value);
        $('noScoresTitle').textContent=filtered?'没找到匹配的乐曲':scope==='stars'?'还没有收藏':scope==='saved'?'还没有下载':'曲库未载入';
        $('noScoresHint').textContent=filtered?'可改搜作曲家或作品号，也可导入自己的乐谱。':scope==='stars'?'选中曲目后，点心形图标加入收藏。':'在全部曲目中选择乐曲，下载后可离线演奏。';
+       if(builtin){
+          $('noScoresTitle').textContent='在内置示范曲中找到了这首作品';
+          $('noScoresHint').textContent='无需下载，点击即可演奏。';
+          $('noScoresHint').after(classicMatch);
+       }
        showDetails();
     }else{
        list.scrollTop=pos;select(next);
@@ -184,6 +245,7 @@ window.createOnlineLibrary=({$,icon,host,ready,openable,hideMenu,find,store,list
  input.oninput=()=>draw(true);author.onchange=genre.onchange=sort.onchange=()=>draw(true);
  input.onkeydown=e=>{
     if(e.isComposing)return;
+    if(e.key==='Enter'&&!visible.length&&!classicMatch.hidden){e.preventDefault();classicMatch.click();return}
     if((e.key==='ArrowDown'||e.key==='Enter')&&visible.length){e.preventDefault();list.focus();select(chosen,true)}
  };
  list.onclick=e=>{const row=e.target.closest('.scoreRow');if(row)select(index.get(+row.dataset.id),true)};
@@ -233,11 +295,12 @@ window.createOnlineLibrary=({$,icon,host,ready,openable,hideMenu,find,store,list
 
  function busy(on){
     $('scoreProgress').hidden=!on;$('scoreButtons').hidden=on;
+    route.hidden=on||!details.classList.contains('hasSuite');
     $('stopScore').disabled=false;$('closeLibrary').disabled=false;
     modal.querySelector('.browseScores').inert=on;
     clearForget();$('starScore').disabled=on;$('forgetScore').disabled=on;
     details.setAttribute('aria-busy',String(on));
-    if(on){message('');$('netPhase').textContent='正在连接 Mutopia…';$('stopScore').focus()}
+    if(on){message('');$('netPhase').textContent=chosen?.provider==='cadenza'?'正在连接曲库…':'正在连接 Mutopia…';$('stopScore').focus()}
  }
  function request(j){
     return new Promise((resolve,reject)=>{
@@ -271,8 +334,54 @@ window.createOnlineLibrary=({$,icon,host,ready,openable,hideMenu,find,store,list
     job=null;clearTimeout(j.timer);
     j.reject?.(Error('已取消'));
     if(j.resolve)host?.postMessage('stopScore|'+j.id);
-    busy(false);message('下载已取消，未添加乐谱。');$('getScore').focus();
+    busy(false);
+    if(j.series)draw();
+    message(j.series?'已取消连播，下载完成的乐章已保留。':'下载已取消，未添加乐谱。');$('getScore').focus();
  }
+ async function prepare(j,t,playNow,file,progress=''){
+    const saved=find(t.id);
+    if(saved)return saved;
+    if(!host&&!file)throw Error('请先下载所有乐章。');
+    if(file&&file.size!==t.bytes)throw Error('文件大小不符，请选择刚下载的这首 MIDI。');
+    j.item=t;j.id=String(lastId=Math.max(lastId+1,Date.now()));
+    const data=await (file?file.arrayBuffer():request(j));
+    if(job!==j)return;
+    $('netPhase').textContent=progress+'正在校验乐谱…';
+    await checkBytes(t,data);
+    if(job!==j)return;
+    const piece=await window.CadenzaFiles.parse([data],nameOf(t),'MIDI');
+    if(job!==j)return;
+    if(piece.notes.length!==t.notes||piece.score.bars.length!==t.bars||piece.missed)throw Error('解析结果与曲库记录不一致，未保存。');
+    $('netPhase').textContent=progress+'正在添加到我的乐谱…';
+    j.committing=true;
+    $('stopScore').disabled=true;$('closeLibrary').disabled=true;
+    try{return await store(t,data,piece,playNow,!!j.series)}
+    finally{j.committing=false;$('stopScore').disabled=false;$('closeLibrary').disabled=false}
+ }
+ route.onclick=async()=>{
+    const members=whole(chosen);
+    if(job||!members||!modal.open)return;
+    const first=members[0],j=job={series:true},items=[];
+    busy(true);
+    try{
+       for(const [ix,t] of members.entries()){
+          const prefix='第 '+(ix+1)+' / '+members.length+' 乐章 · ';
+          $('netPhase').textContent=prefix+'正在准备…';
+          const rec=await prepare(j,t,true,null,prefix);
+          if(job!==j)return;
+          items.push(rec);
+          counts();
+       }
+       job=null;busy(false);modal.close();
+       listen({id:'suite-'+first.suite,onlineId:first.suite,suite:true,title:first.work+' · 全曲',
+          composer:first.composer,format:'MIDI',buffers:items.map(rec=>rec.buffers[0]),temp:items.some(r=>r.temp),
+          names:members.map(t=>t.title),sources:items.map(rec=>rec.id),scan:false});
+    }catch(e){
+       if(job!==j)return;
+       job=null;busy(false);draw();
+       message('第 '+(items.length+1)+' 乐章未完成。'+(/[\u4e00-\u9fff]/.test(e.message)?e.message:'请重试。')+(items.length?' 已完成的乐章会保留。':''),'warn');
+    }finally{clearTimeout(j.timer)}
+ };
  async function run(playNow,file){
     if(!chosen||job||!modal.open)return;
     const t=chosen,saved=find(t.id);
@@ -286,22 +395,11 @@ window.createOnlineLibrary=({$,icon,host,ready,openable,hideMenu,find,store,list
        message('保存 MIDI 后，点“导入文件”选择这首曲目。');
        return;
     }
-    const j=job={item:t,id:String(lastId=Math.max(lastId+1,Date.now()))};
+    const j=job={};
     busy(true);
     try{
-       if(file&&file.size!==t.bytes)throw Error('文件大小不符，请选择刚下载的这首 MIDI。');
-       const data=await (file?file.arrayBuffer():request(j));
+       const rec=await prepare(j,t,playNow,file);
        if(job!==j)return;
-       $('netPhase').textContent='正在校验乐谱…';
-       await checkBytes(t,data);
-       if(job!==j)return;
-       const piece=await window.CadenzaFiles.parse([data],nameOf(t),'MIDI');
-       if(job!==j)return;
-       if(piece.notes.length!==t.notes||piece.score.bars.length!==t.bars||piece.missed)throw Error('解析结果与曲库记录不一致，未保存。');
-       $('netPhase').textContent='正在添加到我的乐谱…';
-       j.committing=true;
-       $('stopScore').disabled=true;$('closeLibrary').disabled=true;
-       const rec=await store(t,data,piece,playNow);
        job=null;busy(false);draw();
        if(playNow){modal.close();listen(rec)}
        else{message('已添加到“我的乐谱”，可以离线演奏。','ok');$('getScore').focus()}

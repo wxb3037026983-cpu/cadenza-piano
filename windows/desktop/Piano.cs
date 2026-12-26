@@ -16,8 +16,8 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly:AssemblyDescription("本地钢琴模拟器与自动跟谱演奏")]
 #if NEURAL
 [assembly:AssemblyVersion("1.6.0.0")]
-[assembly:AssemblyFileVersion("1.6.0.0")]
-[assembly:AssemblyInformationalVersion("1.6.0-preview.1")]
+[assembly:AssemblyFileVersion("1.6.0.2")]
+[assembly:AssemblyInformationalVersion("1.6.0-preview.2")]
 #else
 [assembly:AssemblyVersion("1.4.1.0")]
 [assembly:AssemblyFileVersion("1.4.1.0")]
@@ -68,7 +68,7 @@ sealed partial class PianoWindow:Form {
     bool closing;
     public PianoWindow(string[] argv) {
         args=argv;
-        Text="Cadenza   ·   离线三角钢琴  v1.6.0-preview.1";
+        Text="Cadenza   ·   离线三角钢琴  v1.6.0-preview.2";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor=Color.FromArgb(248,246,241);
         StartPosition=FormStartPosition.CenterScreen;

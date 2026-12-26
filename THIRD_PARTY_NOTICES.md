@@ -44,7 +44,7 @@ Steinway、Steinway & Sons、Model B 等名称仅用于说明录音所用钢琴�
 
 ## Windows 在线曲库
 
-曲目元数据来自 [Mutopia Project](https://www.mutopiaproject.org/)，每项的来源和历史版本见 [曲目清单](windows/catalog/SOURCES.md)。下载对象限于已核对并标注为 Public Domain 的谱源 MIDI。在线曲库只随程序提供索引，不附带这些 MIDI 或录音。钢琴使用上文列出的本机采样。
+[在线曲目清单](windows/catalog/SOURCES.md) 按条目标明谱源和历史版本。其中 279 份 MIDI 由 [Mutopia Project](https://www.mutopiaproject.org/) 按需提供。项目曲库和 Windows 便携包另含 121 份 MIDI，包括 Mutopia 的公版合辑选曲、参考 [Craig Stuart Sapp 整理的资料及谱面](https://github.com/craigsapp/beethoven-piano-sonatas) 从巴黎 Durand 1915 年版生成的贝多芬乐章，以及 [Noctave](https://noctavepiano.com/) 标记为 CC0 的数字谱选曲。相关公共领域谱面、第三方资料和录谱信息按各来源页标注。在线曲库不包含第三方演奏录音，钢琴使用上文列出的本机采样。
 
 ## Windows 自动识谱预览版
 

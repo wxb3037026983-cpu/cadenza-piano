@@ -1,6 +1,6 @@
 'use strict';
 /* Imported scores stay on the device. Online MIDI uses a separate, ID-only desktop request. */
-window.createLocalScores=({$,icon,prepare,play,remove,toast,hideMenu})=>{
+window.createLocalScores=({$,icon,prepare,play,remove,toast,hideMenu,classic})=>{
  const host=window.chrome?.webview;
  const neural=host&&document.body.hasAttribute('data-neural');
  const modeSel=neural?$('omrMode'):null,deviceSel=neural?$('omrDevice'):null;
@@ -118,11 +118,11 @@ window.createLocalScores=({$,icon,prepare,play,remove,toast,hideMenu})=>{
     }
  }
  const loaded=storage('getAll').then(rows=>{for(const x of rows)shelf.set(x.id,x);list()}).catch(()=>{$('keepScore').checked=false;$('keepScore').disabled=true;$('rememberLine').lastElementChild.textContent='当前仅在本次打开期间保留'});
- const onlineKey=id=>'mutopia-'+id;
+ const onlineKey=id=>(id>=100000?'cadenza-':'mutopia-')+id;
  window.createOnlineLibrary({
-    $,icon,host,ready:loaded,hideMenu,openable:()=>!job&&!$('settings').open&&!$('guide').open,
+    $,icon,host,ready:loaded,hideMenu,classic,openable:()=>!job&&!$('settings').open&&!$('guide').open,
     find:id=>shelf.get(onlineKey(id)),listen:rec=>begin(null,rec),exportMidi:exportScore,openLocal:open,forget,
-    async store(t,buffer,piece,playNow){
+    async store(t,buffer,piece,playNow,series){
        const rec={id:onlineKey(t.id),onlineId:t.id,composer:t.composer,addedAt:Date.now(),
           title:piece.title,format:'MIDI',buffers:[buffer],scan:false,temp:false,
           count:piece.score.bars.length,bpm:piece.bpm};
@@ -131,7 +131,8 @@ window.createLocalScores=({$,icon,prepare,play,remove,toast,hideMenu})=>{
           if(!playNow)throw Error('本机存储不可用或空间不足。可选“下载并演奏”仅本次试听。');
           rec.temp=true;
        }
-       rec.cached=piece;
+       // The MIDI is enough for offline replay. Avoid retaining hundreds of parsed scores.
+       if(playNow&&!series)rec.cached=piece;
        shelf.set(rec.id,rec);list();
        return rec;
     }
@@ -364,6 +365,11 @@ window.createLocalScores=({$,icon,prepare,play,remove,toast,hideMenu})=>{
       if(job!==j)return;
       piece.id=rec.id;
       if(rec.onlineId){piece.composer=rec.composer;piece.onlineId=rec.onlineId}
+      if(rec.suite){
+        piece.sources=rec.sources;
+        piece.movements.forEach((m,i)=>m.name=rec.names[i]);
+        piece.score.sections=piece.movements.map(m=>({bar:m.bar+1,label:m.name.split(' · ').at(-1)}));
+      }
       piece.revised=!!rec.revised;piece.embedded=!!rec.embedded;
       if(rec.scanMode)piece.scanMode=rec.scanMode;
       if(rec.aiStatus)piece.aiStatus=rec.aiStatus;
@@ -420,7 +426,8 @@ window.createLocalScores=({$,icon,prepare,play,remove,toast,hideMenu})=>{
       if(piece.defaultTempo)status.push(rec.scanMode==='ai'?'未读到谱面速度，按界面默认 96 BPM':'未读到速度，采用 96 BPM');
       else if(rec.scan&&!piece.tempoName)status.push(piece.bpm+' BPM');
       if(piece.compact)status.push('密集段落的跟谱有简化');
-      if(rec.onlineId)status.unshift(rec.temp?'存储不可用，仅本次演奏，请另存 MIDI':'在线曲库 · 已存入我的乐谱');
+      if(rec.suite)status.unshift(rec.temp?'全曲连播 · 部分乐章仅本次可用':'全曲连播 · 各乐章已存入我的乐谱');
+      else if(rec.onlineId)status.unshift(rec.temp?'存储不可用，仅本次演奏，请另存 MIDI':'在线曲库 · 已存入我的乐谱');
       else if(rec.temp&&$('keepScore').checked)status.push('存储不足，仅本次保留');
       toast(status.join('  ·  '),rec.report?9200:rec.mono||rec.skipped?6800:4500);
    }catch(e){

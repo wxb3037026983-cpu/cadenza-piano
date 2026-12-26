@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<title>Cadenza · 离线三角钢琴 v1.6.0-preview.1</title>
+<title>Cadenza · 离线三角钢琴 v1.6.0-preview.2</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2322201e'/%3E%3Cpath d='M8 13v12m8-17v17m8-20v20' stroke='%23f8e7c5' stroke-width='4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="online.css">
@@ -14,7 +14,7 @@
   <header>
     <div class="wordmark">
       <svg aria-hidden="true" viewBox="0 0 39 34" fill="currentColor"><path d="M1 14C13 14 12 1 26 1c7 0 11 4 11 11v20H1z"/><path stroke="var(--paper)" stroke-width="1.5" d="M8 20v13m7-13v13m7-13v13m7-13v13"/><path stroke="var(--paper)" stroke-width="3.2" d="M8 20v7m7-7v7m14-7v7"/></svg>
-      Cadenza <small>v1.6.0-preview.1</small>
+      Cadenza <small>v1.6.0-preview.2</small>
     </div>
     <nav>
       <button id="showImport" class="navbtn" title="导入乐谱（Ctrl + O）" aria-label="导入乐谱" aria-haspopup="dialog"><i data-icon="sheetIn"></i><span>导入乐谱</span></button>
@@ -135,6 +135,7 @@
       <div class="libControls">
         <div id="libraryTabs" role="group" aria-label="曲库范围">
           <button data-scope="all" aria-pressed="true">全部</button>
+          <button data-scope="featured" aria-pressed="false">精选</button>
           <button data-scope="saved" aria-pressed="false">已下载 <small id="localCount">0</small></button>
           <button data-scope="stars" aria-pressed="false">收藏 <small id="starCount">0</small></button>
         </div>
@@ -165,6 +166,7 @@
       <div class="scoreSummary">
         <div class="libTitleLine"><h3 id="onlineName"></h3><button id="starScore" class="iconbtn" title="收藏" aria-label="收藏" aria-pressed="false"><i data-icon="heart"></i></button></div>
         <div id="onlineAuthor"></div>
+        <div id="onlineMovement" hidden></div>
         <div class="libNumbers"><span id="onlineLength"></span><span id="onlineBPM"></span><span id="onlineBars"></span></div>
         <div id="onlineStatus" role="status" aria-live="polite"></div>
       </div>
@@ -173,6 +175,7 @@
           <button id="getScore"></button><button id="saveScore"></button>
           <input type="file" id="pickMidi" accept=".mid,.midi" hidden>
         </div>
+        <button id="playSuite" hidden><i data-icon="play"></i><span></span><small></small></button>
         <div id="scoreProgress" hidden>
           <span id="netPhase"></span><button id="stopScore">取消</button>
           <progress aria-label="下载及导入进度"></progress>
@@ -254,8 +257,8 @@
     <p>点“琴谱”切换三维琴身与五线谱。用谱面左上方曲名选曲，点击小节定位，再按播放。下方的乐段菜单可直接跳转。手动翻页会暂时关闭跟谱，点“跟谱”回到演奏位置。可按原速的 0.5 至 1.25 倍练习。</p>
     <p>《潮汐之间》第二稿的三个乐章均提供原创双手谱。其余 12 首为演奏参考谱，展开反复，简化部分装饰音、重叠声部与时值。演奏仍使用原有录音和数据。</p>
     <h3>在线曲库与离线重播</h3>
-    <p>点“在线曲库”或按 Ctrl + K，按曲名、作曲家、作品号查找，也可以按曲类筛选。点“下载并演奏”可导入所选 MIDI 并用本机钢琴演奏。点“仅下载”可先保存，稍后从“已下载”或“我的乐谱”中播放、另存或移除。心形按钮只记录收藏。</p>
-    <p>目录和搜索都在本机。下载时通过 HTTPS 访问 Mutopia Project，只请求所选的公开乐谱文件，不上传你的文件或搜索词。MIDI 版本可能省略反复、力度或踏板，参考谱会简化部分复调，速度可在播放条调整。若未能连接，请检查网络或重播已下载的乐曲。</p>
+    <p>点“在线曲库”或按 Ctrl + K，按曲名、作曲家、作品号查找，也可以按曲类筛选。点“下载并演奏”可导入所选 MIDI 并用本机钢琴演奏。点“仅下载”可先保存，稍后从“已下载”或“我的乐谱”中播放、另存或移除。点“下载并连播”可一次保存整部作品，演奏时用上一乐章或下一乐章跳转。心形按钮只记录收藏。</p>
+    <p>目录和搜索都在本机。下载时通过 HTTPS 访问 Mutopia Project 或本项目的 GitHub 曲库，只请求所选的公开乐谱文件，不上传你的文件或搜索词。项目曲库的曲目还可在连接失败时使用随包副本。MIDI 版本可能省略反复、力度或踏板，参考谱会简化部分复调，速度可在播放条调整。若未能连接，请检查网络或重播已下载的乐曲。</p>
     <h3>试听示范曲</h3>
     <p>点击右上角的音符，选择《潮汐之间》、10 首钢琴名曲或 2 首原创小品。点曲名播放单曲，点“全部播放”可依次听完整个分类。播放时可拖动进度条、暂停、切歌，也可以在琴键上跟弹。</p>
     <h3>用电脑键盘演奏</h3>

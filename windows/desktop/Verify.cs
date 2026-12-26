@@ -74,10 +74,23 @@ sealed partial class PianoWindow {
           const s=String(e.data),op=s.split('|')[0];
           if((op==='step'||op==='report'||op==='error'||op==='done')&&qaMessages.length<5000)qaMessages.push(s.slice(0,700));
         });
+        window.cold=[];window.alternate=[];window.intended=[];window.strikeClock=[];
+        const originalNote=PianoAudio.prototype.noteOn;
+        PianoAudio.prototype.noteOn=function(midi,velocity){
+          intended.push([midi,performance.now()]);
+          originalNote.apply(this,arguments);
+          const v=this.held.get(midi);
+          if(v&&!v.source)cold.push([intended.length-1,midi,v.layer]);
+          const bank=window.PIANO_BANK[midi];
+          if(v&&bank){
+            const layer=velocity<.4&&bank.pp?'pp':velocity>=.83&&bank.ff?'ff':bank.mf?'mf':'ff';
+            if(layer!==v.layer)alternate.push([intended.length-1,midi,layer,v.layer]);
+          }
+        };
         const original=PianoAudio.prototype.strike;
         PianoAudio.prototype.strike=function(v,b){
           original.call(this,v,b);
-          if(v.source)keys.push(v.midi);
+          if(v.source){keys.push(v.midi);strikeClock.push(performance.now())}
           if(!window.testAnalyser){
             const a=window.testAnalyser=this.ctx.createAnalyser();this.input.connect(a);
             setInterval(()=>{const f=new Float32Array(a.fftSize);a.getFloatTimeDomainData(f);signal=Math.max(signal,...f.map(Math.abs))},60);
@@ -218,6 +231,7 @@ sealed partial class PianoWindow {
           return JSON.stringify({strikes:keys.length,expected:target.length,mismatches:bad,closed:document.querySelector('#transport').hidden})})()");
         File.AppendAllText(log,"playback "+report+"\n");
         var fullOk=await view.ExecuteScriptAsync("keys.length===parsed.notes.length&&parsed.notes.every((n,i)=>n[1]===keys[i])&&document.querySelector('#transport').hidden");
+        File.WriteAllText(Path.Combine(outDir,"qa-notes.json"),await view.ExecuteScriptAsync("({expected:parsed.notes.map(n=>[n[0],n[1]]),actual:keys,intended,strikeClock,cold,alternate})"),utf8Enc);
         if(QaTrim(fullOk).ToLowerInvariant()!="true")throw new Exception("Full playback mismatch");
       }
       File.WriteAllText(Path.Combine(outDir,"qa-strikes.json"),await view.ExecuteScriptAsync("({expected:parsed.notes.map(n=>n[1]),actual:keys})"),utf8Enc);

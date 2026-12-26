@@ -77,10 +77,11 @@ window.createMusicDesk=function(collections,player){
     const count=tiny?2:w<750?3:4;
     const budget=tiny?26:w<750?42:70;
     const bars=track.score.bars,rows=[];
+    const starts=new Set(track.piece.movements?.map(m=>m.bar));
     let a=0;
     while(a<bars.length){
       let b=a,used=0;
-      while(b<bars.length&&b-a<count&&bars[b].key===bars[a].key){
+      while(b<bars.length&&b-a<count&&bars[b].key===bars[a].key&&(b===a||!starts.has(b))){
          const cost=Math.max(bars[b].rt.length,bars[b].lt.length)+.28*Math.max(0,bars[b].r.length-30);
          if(used&&used+cost>budget)break;
          used+=cost;b++;
@@ -88,7 +89,10 @@ window.createMusicDesk=function(collections,player){
       rows.push([a,b]);a=b;
     }
     pages=[];
-    for(let i=0;i<rows.length;i+=lines)pages.push(rows.slice(i,i+lines));
+    for(const row of rows){
+      if(!pages.length||pages.at(-1).length>=lines||starts.has(row[0]))pages.push([]);
+      pages.at(-1).push(row);
+    }
     draw(pageFor(here));
     paint(stamp);
  }

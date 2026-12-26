@@ -1,3 +1,13 @@
+# Cadenza v1.6.0-preview.2 · 在线曲库与整部连播
+
+[Windows x64 便携预览版](https://github.com/Haeney/cadenza-piano/releases/tag/v1.6.0-preview.2) · [曲目和底本](windows/catalog/SOURCES.md)
+
+- 在线曲库从本地预览的 154 项扩展到 400 项。增加“精选”、题名别称、常用拼音、乐章和作品号检索，部分内置示范曲可直接从搜索结果播放。
+- 收齐贝多芬 32 首钢琴奏鸣曲的 102 个乐章。支持 39 部多乐章作品整部连播。乐章分别保存和校验，可取消、补下载、切换乐章和离线重播。
+- 《月光奏鸣曲》三个乐章均可单独演奏或连播。改进带有小节标记的 MIDI 在弱起、变拍和华彩处的跟谱表现。播放条显示当前乐章的基础速度，调速按比例应用到全曲。
+- 279 项由 Mutopia 按需提供，121 项由项目曲库提供并带 Windows 备用副本。启动、搜索和播放已保存的曲目无需访问曲源。
+- 与 v1.6.0-preview.1 共用个人曲库，与 v1.5 相互独立。沿用 v1.5 的 PDF 和图片识谱引擎，音值、速度和反复等仍可能识别错误。
+
 # Cadenza v1.6.0-preview.1 · 本地开发预览版
 
 - Windows 新增在线曲库。支持按标题、作曲家、曲类与作品号检索或筛选，按时长排序。154 项曲目及乐章带来源、版本与时长信息。
@@ -7,7 +17,7 @@
 
 # Cadenza v1.5.0-preview.1
 
-Windows x64 便携预览版 · [下载与已知问题](https://github.com/wxb3037026983-cpu/cadenza-piano/releases/tag/v1.5.0-preview.1)
+Windows x64 便携预览版 · [下载与已知问题](https://github.com/Haeney/cadenza-piano/releases/tag/v1.5.0-preview.1)
 
 - 添加本机 PDF、五线谱图片识别和 MusicXML、MXL、MIDI 导入，支持自动演奏、跟谱、变速、PDF 选页和本机曲库。
 - 可选纯 AI、双引擎、常规识别，默认纯 AI 与 CPU。识谱相关组件随 Windows 包提供。

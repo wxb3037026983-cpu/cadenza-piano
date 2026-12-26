@@ -1,7 +1,7 @@
 ﻿param(
     [switch]$QA,
     [Parameter(Mandatory=$true)][string]$Stage,
-    [string]$Label='v1.6.0-preview.1'
+    [string]$Label='v1.6.0-preview.2'
 )
 $ErrorActionPreference='Stop'
 $srcRoot=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
@@ -36,6 +36,16 @@ try{
     if($LASTEXITCODE -ne 0){throw 'Reader compilation failed'}
     $flags=@('/define:NEURAL','/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001','/r:System.dll','/r:System.Core.dll','/r:System.Xml.dll','/r:System.Xml.Linq.dll','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll',"/r:$rt\Microsoft.Web.WebView2.Core.dll","/r:$rt\Microsoft.Web.WebView2.WinForms.dll")
     $flags+=@('/r:System.Web.Extensions.dll','/r:System.Net.Http.dll','/resource:catalog\scores.json,Cadenza.Catalog')
+    $catalog=Get-Content -LiteralPath 'catalog\scores.json' -Encoding UTF8 -Raw | ConvertFrom-Json
+    foreach($entry in $catalog){
+        if($entry.provider -ne 'cadenza'){continue}
+        $id=[int]$entry.id
+        $f="catalog\midi\$id.mid"
+        if($entry.path -cne "midi/$id.mid" -or (Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash -ine $entry.sha256){
+            throw "Invalid MIDI asset $id"
+        }
+        $flags+="/resource:$f,Cadenza.Midi.$id"
+    }
     if(Test-Path -LiteralPath 'desktop\Cadenza.ico'){ $flags+='/win32icon:desktop\Cadenza.ico' }
     if($QA){$flags+=@('/define:QA',"/out:$stageRoot\CheckPlayer.exe",'desktop\Verify.cs','desktop\VerifyOnline.cs','/resource:tools\check-desktop.js,Cadenza.CheckOnline')}else{$flags+="/out:$stageRoot\Cadenza.exe"}
     & $csc @flags 'desktop\Piano.cs' 'desktop\OnlineScores.cs' 'desktop\Recovery.cs' 'desktop\RunRecovery.cs' 'desktop\Engraving.cs' 'desktop\ChordRecovery.cs' 'desktop\Ensemble.cs' 'desktop\ai\Neural.cs' 'desktop\ai\PureAi.cs'

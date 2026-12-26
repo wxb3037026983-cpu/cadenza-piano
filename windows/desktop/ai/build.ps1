@@ -1,7 +1,7 @@
-param(
+﻿param(
     [switch]$QA,
     [Parameter(Mandatory=$true)][string]$Stage,
-    [string]$Label='v1.5.0-preview.1'
+    [string]$Label='v1.6.0-preview.1'
 )
 $ErrorActionPreference='Stop'
 $srcRoot=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..')).Path
@@ -19,15 +19,26 @@ try{
     & node.exe build.cjs --ai --out $html --label $Label
     if($LASTEXITCODE -ne 0){throw 'Web build failed'}
     Copy-Item -LiteralPath 'desktop\ai\read_page.py','desktop\ai\fuse.py','desktop\ai\ai_assemble.py','desktop\ai\ai_marks.py' -Destination (Join-Path $rt 'AI') -Force
+    Copy-Item -LiteralPath '使用说明.txt' -Destination $stageRoot -Force
+    $docs=Join-Path $stageRoot '组件许可'
+    New-Item -ItemType Directory -Path $docs -Force | Out-Null
+    Copy-Item -LiteralPath 'SCORES.md' -Destination (Join-Path $docs '曲库.md') -Force
+    Copy-Item -LiteralPath 'catalog\SOURCES.md' -Destination (Join-Path $docs '在线曲库.md') -Force
+    $componentInfo=Join-Path $docs '组件与源码.txt'
+    if(Test-Path -LiteralPath $componentInfo){
+        $text=[IO.File]::ReadAllText($componentInfo) -replace '^Cadenza v[0-9.a-z-]+',("Cadenza "+$Label)
+        [IO.File]::WriteAllText($componentInfo,$text,[Text.UTF8Encoding]::new($false))
+    }
     $r=Join-Path $rt 'readers'
     $csc="$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
     $readFlags=@('/nologo','/target:exe','/platform:x64','/optimize+','/codepage:65001','/r:System.dll','/r:System.Core.dll','/r:System.Xml.dll','/r:System.Xml.Linq.dll','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','/r:System.Drawing.dll',"/out:$r\ReadScore.exe")
     & $csc @readFlags 'desktop\Reader.cs' 'desktop\PageReader.cs' 'desktop\Directions.cs' 'desktop\Photo.cs' 'desktop\DynamicGlyphs.cs'
     if($LASTEXITCODE -ne 0){throw 'Reader compilation failed'}
     $flags=@('/define:NEURAL','/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001','/r:System.dll','/r:System.Core.dll','/r:System.Xml.dll','/r:System.Xml.Linq.dll','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll',"/r:$rt\Microsoft.Web.WebView2.Core.dll","/r:$rt\Microsoft.Web.WebView2.WinForms.dll")
+    $flags+=@('/r:System.Web.Extensions.dll','/r:System.Net.Http.dll','/resource:catalog\scores.json,Cadenza.Catalog')
     if(Test-Path -LiteralPath 'desktop\Cadenza.ico'){ $flags+='/win32icon:desktop\Cadenza.ico' }
-    if($QA){$flags+=@('/define:QA',"/out:$stageRoot\CheckPlayer.exe",'desktop\Verify.cs')}else{$flags+="/out:$stageRoot\Cadenza.exe"}
-    & $csc @flags 'desktop\Piano.cs' 'desktop\Recovery.cs' 'desktop\RunRecovery.cs' 'desktop\Engraving.cs' 'desktop\ChordRecovery.cs' 'desktop\Ensemble.cs' 'desktop\ai\Neural.cs' 'desktop\ai\PureAi.cs'
+    if($QA){$flags+=@('/define:QA',"/out:$stageRoot\CheckPlayer.exe",'desktop\Verify.cs','desktop\VerifyOnline.cs','/resource:tools\check-desktop.js,Cadenza.CheckOnline')}else{$flags+="/out:$stageRoot\Cadenza.exe"}
+    & $csc @flags 'desktop\Piano.cs' 'desktop\OnlineScores.cs' 'desktop\Recovery.cs' 'desktop\RunRecovery.cs' 'desktop\Engraving.cs' 'desktop\ChordRecovery.cs' 'desktop\Ensemble.cs' 'desktop\ai\Neural.cs' 'desktop\ai\PureAi.cs'
     if($LASTEXITCODE -ne 0){throw 'Build failed'}
     $exeName=if($QA){'CheckPlayer.exe'}else{'Cadenza.exe'}
     Write-Output ("Built {0}: {1}" -f $exeName,$stageRoot)

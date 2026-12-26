@@ -1,17 +1,28 @@
-# Cadenza v1.5.0-preview.1 · Windows x64
+# Cadenza v1.6.0-preview.1 · Windows x64
 
-[下载完整 Windows 压缩包](https://github.com/wxb3037026983-cpu/cadenza-piano/releases/tag/v1.5.0-preview.1) · [第三方声明](../THIRD_PARTY_NOTICES.md)
+本地开发预览版 · [曲库来源与验证](catalog/README.md) · [第三方声明](../THIRD_PARTY_NOTICES.md)
 
-**Windows x64 离线钢琴预览版，支持导入乐谱并自动演奏。项目开发暂时停止，这个版本保留当前可用的功能。**
+**88 键钢琴、内置曲目、本机识谱与已保存乐曲可以离线使用。首次下载在线曲库中的乐谱需要联网。**
 
 > [!WARNING]
 > **PDF 和五线谱图片的自动识别精度有限。** 即使显示“可演奏”，也可能漏音、漏小节、错拍，或读错速度、力度、反复和结尾。请对照原谱试听。需要可靠的演奏时，优先选择同一版本的 MusicXML、MXL 或 MIDI。
 
 ## 使用
 
-完整解压到本地短路径并打开 Cadenza.exe。需要 Windows x64 和 Microsoft Edge WebView2 运行时。在 Windows 11 x64 上测试，无需另装 Python。本地数据位置为 `%LOCALAPPDATA%\Cadenza\Preview-1.5.0-1`，与原有测试版分开。
+完整解压到本地短路径并打开 Cadenza.exe。需要 Windows x64 和 Microsoft Edge WebView2 运行时。在 Windows 11 x64 上测试，无需另装 Python。本地数据位置为 `%LOCALAPPDATA%\Cadenza\Preview-1.6.0-1`，与原有测试版分开。
 
 点击“导入乐谱”或直接拖放文件。可先用示例谱《欢乐颂》体验跟谱。建议先试一页，再导入整份乐谱。
+
+### 在线曲库
+
+1. 打开 Cadenza.exe，点顶部“在线曲库”，也可按 Ctrl + K，从“示范曲”或“导入乐谱”进入。
+2. 浏览 154 个钢琴曲目和乐章。可输入《悲怆》、Chopin、Op. 10 No. 12 或常用拼音，按作曲家、曲类和时长筛选或排序。点心形只收藏条目。
+3. 选中一首，点“下载并演奏”。程序会下载 MIDI，核对文件，导入“我的乐谱”，然后用本机三角钢琴发声。点“琴谱”可跟谱，点 BPM 可调速。“仅下载”只保存，不打断播放。
+4. 在“已下载”或“我的乐谱”重播，可另存 MIDI。再次点选同一条目优先读取本机副本。移除副本需要再次点击确认，收藏会保留。
+
+曲名和版本信息随程序提供。搜索、筛选和收藏在本机完成。下载仅向 www.mutopiaproject.org 请求所选文件，曲源可以看到正常网络请求信息。不会上传个人乐谱、搜索词或键位。曲源不可用时可重试、导入自己的数字谱或切换至已下载。存储受限时请留意“仅本次”提示。
+
+曲库按可核对的公版谱源选录，每个乐章独立计数。查看谱源可见原题、底本与来源链接。演奏采用源 MIDI 里的速度、力度、反复展开和踏板数据，源文件没有提供的表演细节不会自动补齐。时长为原速下的参考值。播放谱按 MIDI 生成，可能简化声部、装饰音和时值。
 
 ### 识谱与播放
 
@@ -29,15 +40,16 @@
 
 本目录保存 Windows 预览版源码。根目录保留独立的网页版本和共用的钢琴录音及预览图。Windows 发行包还包含大型离线依赖、第三方程序、模型与授权材料，它们不直接存进 Git 历史。
 
-1. 在 Windows 上准备 Node.js、npm、PowerShell 和 .NET Framework 4.x 编译器。检出此标签，并下载、校验同标签的 Windows 压缩包。
+1. 在 Windows 上准备 Node.js、npm、PowerShell 和 .NET Framework 4.x 编译器。使用此工作树和 [v1.5.0-preview.1 的完整运行环境](https://github.com/wxb3037026983-cpu/cadenza-piano/releases/tag/v1.5.0-preview.1)。该版原 ZIP 的 SHA-256 为 8fba4e058670ea2835431133a8e4fc0bf4470ad73eaf79f1eec0a44e6d1507c8。
 2. 在仓库下新建 dist/Cadenza，将完整解压出的应用目录内容复制进去，确认 dist/Cadenza/runtime/AI/python.exe 存在。请用单独副本，构建会更新该目录下的程序与资源。
 3. 在仓库根目录运行以下命令。
 
 ```powershell
 npm ci --prefix windows
+npm test --prefix windows
 & .\windows\desktop\ai\build.ps1 -Stage .\dist\Cadenza
 ```
 
-从 dist/Cadenza/Cadenza.exe 启动。只构建内嵌页面可使用 `npm --prefix windows run build`。自动识谱依赖 Windows 桌面入口。打包版保留第三方程序、模型、许可和示例乐谱。
+从 dist/Cadenza/Cadenza.exe 启动。只构建内嵌页面可使用 `npm --prefix windows run build`。自动识谱及一键下载依赖 Windows 桌面入口。在普通浏览器单独打开此版 Cadenza.html 时，需要先保存 MIDI，再在同一条目选择“导入文件”。打包版保留第三方程序、模型、许可和示例乐谱。
 
 Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0

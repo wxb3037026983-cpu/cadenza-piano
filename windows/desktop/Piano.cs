@@ -15,9 +15,9 @@ using Microsoft.Web.WebView2.WinForms;
 [assembly:AssemblyProduct("Cadenza · 离线三角钢琴")]
 [assembly:AssemblyDescription("本地钢琴模拟器与自动跟谱演奏")]
 #if NEURAL
-[assembly:AssemblyVersion("1.5.0.0")]
-[assembly:AssemblyFileVersion("1.5.0.0")]
-[assembly:AssemblyInformationalVersion("1.5.0-preview.1")]
+[assembly:AssemblyVersion("1.6.0.0")]
+[assembly:AssemblyFileVersion("1.6.0.0")]
+[assembly:AssemblyInformationalVersion("1.6.0-preview.1")]
 #else
 [assembly:AssemblyVersion("1.4.1.0")]
 [assembly:AssemblyFileVersion("1.4.1.0")]
@@ -27,7 +27,7 @@ static class Entry {
     public static string Editions=Path.Combine(Root,"校订谱");
     public static string Runtime=Path.Combine(Root,"runtime");
 #if NEURAL
-    public static string State=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Cadenza","Preview-1.5.0-1");
+    public static string State=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Cadenza","Preview-1.6.0-1");
 #else
     public static string State=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Cadenza","Player12");
 #endif
@@ -68,7 +68,7 @@ sealed partial class PianoWindow:Form {
     bool closing;
     public PianoWindow(string[] argv) {
         args=argv;
-        Text="Cadenza   ·   离线三角钢琴  v1.5.0-preview.1";
+        Text="Cadenza   ·   离线三角钢琴  v1.6.0-preview.1";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         BackColor=Color.FromArgb(248,246,241);
         StartPosition=FormStartPosition.CenterScreen;
@@ -81,7 +81,7 @@ sealed partial class PianoWindow:Form {
         Opacity=0;ShowInTaskbar=false;
         #endif
         Shown+=Start;
-        FormClosing+=delegate{closing=true;if(active!=null)active.Cancel();};
+        FormClosing+=delegate{closing=true;CancelScoreRequest();if(active!=null)active.Cancel();};
     }
     async void Start(object sender,EventArgs e){
         try{
@@ -103,7 +103,7 @@ sealed partial class PianoWindow:Form {
             view.Settings.IsZoomControlEnabled=true;
             view.Settings.IsWebMessageEnabled=true;
             view.Settings.AreBrowserAcceleratorKeysEnabled=false;
-            view.NavigationStarting+=(s,a)=>{if(a.Uri!=page)a.Cancel=true;else if(active!=null)active.Cancel();};
+            view.NavigationStarting+=(s,a)=>{if(a.Uri!=page)a.Cancel=true;else {CancelScoreRequest();if(active!=null)active.Cancel();}};
             view.NewWindowRequested+=(s,a)=>{a.Handled=true;};
             view.ContainsFullScreenElementChanged+=(s,a)=>{
                 if(view.ContainsFullScreenElement){before=WindowState;FormBorderStyle=FormBorderStyle.None;WindowState=FormWindowState.Maximized;}
@@ -127,6 +127,16 @@ sealed partial class PianoWindow:Form {
         if(String.IsNullOrEmpty(raw)||raw.Length>540000)return;
         var m=raw.Split(new[]{'|'},3);if(m.Length<2||!Regex.IsMatch(m[1],"^[0-9]{1,16}$"))return;
         string id=m[1];string payload=m.Length<3?"":m[2];
+        if(m[0]=="getScore" || m[0]=="stopScore"){
+            #if QA
+            if(m[0]=="getScore"){
+                qaScores++;
+                if(BlockScoreRequests){Post("scoreError|"+id+"|QA offline");return;}
+            }
+            #endif
+            await OnlineMessage(m[0],id,payload);
+            return;
+        }
         try{
             if(m[0]=="catalog"){
                 if(!Directory.Exists(Entry.Editions))return;
@@ -149,6 +159,7 @@ sealed partial class PianoWindow:Form {
                 return;
             }
             if(m[0]=="begin"){
+                CancelScoreRequest();
                 if(active!=null){active.Cancel();active=null;}
                 active=new Job(id,payload);
                 return;

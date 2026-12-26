@@ -56,7 +56,7 @@ window.createMusicDesk=function(collections,player){
     track=item;stamp=at;here=where(at);follow(true);
     $('pieceHeading').textContent=track.label;
     $('piecePick').value=item.id;
-    $('kind').textContent=item.piece.revised?'校订谱':item.piece.embedded?'PDF 内嵌谱':item.piece.format?'导入参考谱':item.piece.score?'原创双手谱':'演奏参考谱';
+    $('kind').textContent=item.piece.onlineId?item.piece.composer+' · MIDI 参考谱':item.piece.revised?'校订谱':item.piece.embedded?'PDF 内嵌谱':item.piece.format?'导入参考谱':item.piece.score?'原创双手谱':'演奏参考谱';
     $('tempo').textContent=(item.piece.format?item.piece.format+'  ·  '+item.score.bars.length+' 小节':item.piece.score?item.piece.work:item.piece.composer)+'  ·  '+item.score.meter;
     tempoDisplay(at);
     const count=item.score.bars.length;

@@ -42,6 +42,10 @@ esbuild 在安装时会按平台安装其同许可的二进制包（如 `@esbuil
 
 Steinway、Steinway & Sons、Model B 等名称仅用于说明录音所用钢琴；Three.js、abcjs 及其他名称归各自权利人所有。本项目使用这些名称不表示任何赞助、认证或关联。
 
+## Windows 在线曲库
+
+曲目元数据来自 [Mutopia Project](https://www.mutopiaproject.org/)，每项的来源和历史版本见 [曲目清单](windows/catalog/SOURCES.md)。下载对象限于已核对并标注为 Public Domain 的谱源 MIDI。在线曲库只随程序提供索引，不附带这些 MIDI 或录音。钢琴使用上文列出的本机采样。
+
 ## Windows 自动识谱预览版
 
 Windows 发行包中第三方程序、数据、模型及其源代码的许可独立于本仓库的 MIT 许可。各组件的许可、来源与署名随发行包提供，见“组件许可”目录和运行环境内随附的许可文件。

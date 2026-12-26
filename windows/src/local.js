@@ -1,6 +1,6 @@
 'use strict';
-/* Imported scores stay on the device. The desktop bridge only takes typed image data. */
-window.createLocalScores=({$,icon,prepare,play,remove,toast})=>{
+/* Imported scores stay on the device. Online MIDI uses a separate, ID-only desktop request. */
+window.createLocalScores=({$,icon,prepare,play,remove,toast,hideMenu})=>{
  const host=window.chrome?.webview;
  const neural=host&&document.body.hasAttribute('data-neural');
  const modeSel=neural?$('omrMode'):null,deviceSel=neural?$('omrDevice'):null;
@@ -64,18 +64,29 @@ window.createLocalScores=({$,icon,prepare,play,remove,toast})=>{
    if(ds.length)return ds.map(deviceName).join('→');
    return deviceName(x.device||x.requestedDevice||'cpu');
  }
+ function exportScore(x){
+    const link=document.createElement('a'),midi=x.format==='MIDI';
+    link.download=x.title.replace(/[<>:"/\\|?*]/g,'_')+(midi?'.mid':'.mxl');
+    link.href=URL.createObjectURL(new Blob([x.buffers[0]],{type:midi?'audio/midi':'application/vnd.recordare.musicxml'}));
+    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+ }
+ async function forget(x){
+    if(!x.temp)await storage('delete',x.id);
+    shelf.delete(x.id);remove(x.id);list();
+ }
  function list(){
     $('shelfRows').replaceChildren();
     $('myShelf').hidden=!shelf.size;
     $('shelfCount').textContent=shelf.size+' 首';
     $('myHint').textContent=shelf.size?shelf.size+' 首  ·  点击查看、重播':host?'拖入 PDF 或五线谱图片':'拖入 MusicXML 或 MIDI';
-    const entries=[...shelf.values()].sort((a,b)=>b.id-a.id);
+    const when=x=>x.addedAt||Number(x.id)||0;
+    const entries=[...shelf.values()].sort((a,b)=>when(b)-when(a));
     for(const x of entries){
       const item=document.createElement('div');item.className='shelfItem';
       const btn=document.createElement('button');btn.className='shelfListen';
       const name=document.createElement('strong'),info=document.createElement('small'),wrap=document.createElement('span');
       const review=x.scanMode==='ai'&&x.aiStatus==='review';
-      let modeText='';
+      let modeText=x.onlineId?x.composer+' · 在线曲库 · ':'';
       if(x.scanMode==='ai')modeText='纯 AI · '+deviceSummary(x)+' · '+(review?'需复核（点击主动试听）':'可演奏')+'  ·  ';
       else if(x.scanMode==='dual')modeText='双引擎预览 · '+(x.requestedDevice==='gpu'||x.device==='gpu'?'GPU':'CPU')+'  ·  ';
       else if(x.scanMode==='classic')modeText='常规识别  ·  ';
@@ -84,22 +95,17 @@ window.createLocalScores=({$,icon,prepare,play,remove,toast})=>{
       btn.innerHTML='<i>'+icon('play')+'</i>';wrap.append(name,info);btn.append(wrap);
       btn.onclick=()=>begin(null,x);
       item.append(btn);
-      if(x.scan&&x.buffers.length===1){
-        const down=document.createElement('button');down.className='iconbtn';down.title='保存识别后的 MusicXML 文件';down.setAttribute('aria-label',down.title);
+      if((x.scan||x.onlineId)&&x.buffers.length===1){
+        const down=document.createElement('button');down.className='iconbtn';down.title=x.onlineId?'另存 MIDI 文件':'保存识别后的 MusicXML 文件';down.setAttribute('aria-label',down.title);
         down.innerHTML=icon('export');
-        down.onclick=()=>{
-          const link=document.createElement('a');link.download=x.title.replace(/[<>:"/\\|?*]/g,'_')+'.mxl';
-          link.href=URL.createObjectURL(new Blob([x.buffers[0]],{type:'application/vnd.recordare.musicxml'}));
-          link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
-        };
+        down.onclick=()=>exportScore(x);
         item.append(down);
       }
       const del=document.createElement('button');del.className='iconbtn';del.title='从我的乐谱移除';del.setAttribute('aria-label','移除 '+x.title);
       del.innerHTML=icon('remove');
       del.onclick=async()=>{
          if(!del.dataset.sure){del.dataset.sure='1';del.textContent='移除';setTimeout(()=>{del.innerHTML=icon('remove');delete del.dataset.sure},3800);return}
-         try{if(!x.temp)await storage('delete',x.id)}catch{warning('暂时无法移除本机副本，请重试。');return}
-         shelf.delete(x.id);remove(x.id);list();
+         try{await forget(x)}catch{warning('暂时无法移除本机副本，请重试。')}
       };
       item.append(del);$('shelfRows').append(item);
       if(x.report||x.scanLog){
@@ -112,8 +118,26 @@ window.createLocalScores=({$,icon,prepare,play,remove,toast})=>{
     }
  }
  const loaded=storage('getAll').then(rows=>{for(const x of rows)shelf.set(x.id,x);list()}).catch(()=>{$('keepScore').checked=false;$('keepScore').disabled=true;$('rememberLine').lastElementChild.textContent='当前仅在本次打开期间保留'});
+ const onlineKey=id=>'mutopia-'+id;
+ window.createOnlineLibrary({
+    $,icon,host,ready:loaded,hideMenu,openable:()=>!job&&!$('settings').open&&!$('guide').open,
+    find:id=>shelf.get(onlineKey(id)),listen:rec=>begin(null,rec),exportMidi:exportScore,openLocal:open,forget,
+    async store(t,buffer,piece,playNow){
+       const rec={id:onlineKey(t.id),onlineId:t.id,composer:t.composer,addedAt:Date.now(),
+          title:piece.title,format:'MIDI',buffers:[buffer],scan:false,temp:false,
+          count:piece.score.bars.length,bpm:piece.bpm};
+       try{await storage('put',rec)}
+       catch{
+          if(!playNow)throw Error('本机存储不可用或空间不足。可选“下载并演奏”仅本次试听。');
+          rec.temp=true;
+       }
+       rec.cached=piece;
+       shelf.set(rec.id,rec);list();
+       return rec;
+    }
+ });
  function open(){
-    if(job)return;
+    if(job||$('online').open)return;
     warning('');list();screen(false);
     host?.postMessage('catalog|0');if(!modal.open)modal.showModal();
     $('dropPick').focus({preventScroll:true});
@@ -134,7 +158,7 @@ window.createLocalScores=({$,icon,prepare,play,remove,toast})=>{
  function hide(){modal.classList.remove('over');$('dragSheet').hidden=true}
  window.addEventListener('dragover',e=>{
     if(!isDrop(e))return;e.preventDefault();
-    if(job||$('settings').open||$('guide').open)return;
+    if(job||$('settings').open||$('guide').open||$('online').open)return;
     e.dataTransfer.dropEffect='copy';
     if(modal.open)modal.classList.add('over');else $('dragSheet').hidden=false;
     clearTimeout(leaveTimer);leaveTimer=setTimeout(hide,350);
@@ -142,12 +166,12 @@ window.createLocalScores=({$,icon,prepare,play,remove,toast})=>{
  window.addEventListener('dragleave',e=>{if(!e.relatedTarget)hide()});
  window.addEventListener('drop',e=>{
     if(!isDrop(e))return;e.preventDefault();hide();
-    if(job||$('settings').open||$('guide').open)return;
+    if(job||$('settings').open||$('guide').open||$('online').open)return;
     if(e.dataTransfer.files.length!==1){open();warning('请一次导入一份乐谱。多页乐谱可以合并成一份 PDF。');return}
     begin(e.dataTransfer.files[0]);
  });
  window.addEventListener('paste',e=>{
-   if(job||$('settings').open||$('guide').open)return;
+   if(job||$('settings').open||$('guide').open||$('online').open)return;
    const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));
    if(f){e.preventDefault();begin(f)}
  });
@@ -339,6 +363,7 @@ window.createLocalScores=({$,icon,prepare,play,remove,toast})=>{
       const piece=rec.cached||await CadenzaFiles.parse(rec.buffers,rec.title,rec.format);
       if(job!==j)return;
       piece.id=rec.id;
+      if(rec.onlineId){piece.composer=rec.composer;piece.onlineId=rec.onlineId}
       piece.revised=!!rec.revised;piece.embedded=!!rec.embedded;
       if(rec.scanMode)piece.scanMode=rec.scanMode;
       if(rec.aiStatus)piece.aiStatus=rec.aiStatus;
@@ -395,7 +420,8 @@ window.createLocalScores=({$,icon,prepare,play,remove,toast})=>{
       if(piece.defaultTempo)status.push(rec.scanMode==='ai'?'未读到谱面速度，按界面默认 96 BPM':'未读到速度，采用 96 BPM');
       else if(rec.scan&&!piece.tempoName)status.push(piece.bpm+' BPM');
       if(piece.compact)status.push('密集段落的跟谱有简化');
-      if(rec.temp&&$('keepScore').checked)status.push('存储不足，仅本次保留');
+      if(rec.onlineId)status.unshift(rec.temp?'存储不可用，仅本次演奏，请另存 MIDI':'在线曲库 · 已存入我的乐谱');
+      else if(rec.temp&&$('keepScore').checked)status.push('存储不足，仅本次保留');
       toast(status.join('  ·  '),rec.report?9200:rec.mono||rec.skipped?6800:4500);
    }catch(e){
       if(j.cancelled||job!==j&&job!==null)return;

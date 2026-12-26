@@ -2,6 +2,11 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const paths={
+  cloud:'M6 18H5a4 4 0 0 1-.6-7.95 7.5 7.5 0 0 1 14.35-1.8A5 5 0 0 1 19 18h-1M12 10v11m-3.5-3.5L12 21l3.5-3.5',
+  search:'M18 10A7.5 7.5 0 1 1 3 10a7.5 7.5 0 0 1 15 0Zm-2 5.5 5 5',
+  heart:'M20 5.8C18 3.7 14.3 3.8 12 6.5 9.7 3.8 6 3.7 4 5.8c-2.2 2.3-2.1 5.7.5 8.4L12 21l7.5-6.8c2.6-2.7 2.7-6.1.5-8.4z',
+  checked:'M4 12l5.5 5.5L20 6.8',
+  plusList:'M3 5h18M3 12h12M3 19h8m7-5v8m-4-4h8',
   sheetIn:'M14 2H5a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9l-7-7zM14 2v7h7M12 18V10M8.7 13.4 12 10l3.3 3.4',
   remove:'M4 6h16M10 3h4M6 6l1 14h10l1-14M10 10v6M14 10v6',
   export:'M12 3v12m-4-4 4 4 4-4M4 15v5h16v-5',
@@ -50,7 +55,7 @@ let label=read('label','key'),shiftLock=false,heldShifts=new Set(),extended=fals
 const keys={},byCode=new Map(),down=new Map(),latched=new Set();
 const auxHeld=[false,false],auxLock=[false,false],captured=new Set();
 let soft=false,sostenuto=false;
-let panelOpen=()=> $('settings').open||$('guide').open||$('uploads').open;
+let panelOpen=()=> $('settings').open||$('guide').open||$('uploads').open||$('online').open;
 let audio,view,volume,velocity,reverb,manualPedal=false,spaceHeld=false,demoPedal=false,sustain=false;
 function failSound(e){$('loading').hidden=false;$('loading').textContent='录音加载失败，请使用最新版 Chrome 或 Edge 打开完整文件';console.error(e)}
 try{
@@ -195,6 +200,7 @@ function releasePhysical(){
 window.addEventListener('blur',releasePhysical);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)panic()});
 window.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.code==='KeyK'&&!panelOpen()){e.preventDefault();$('showLibrary').click();return}
   if((e.metaKey||e.ctrlKey)&&e.code==='KeyO'&&!panelOpen()){e.preventDefault();$('showImport').click();return}
   if(e.target===$('bpm')){if(e.code==='Enter'||e.code==='Escape')e.target.blur();return}
   if(e.metaKey||e.ctrlKey||e.altKey)return;
@@ -458,7 +464,7 @@ seek.onchange=seek.onpointercancel=seek.onblur=()=>{
   if(!song.paused)resumeDemo();
 };
 window.createLocalScores({
-  $,icon,toast,prepare:()=>{panic();menu(false);audio?.unlock().catch(failSound)},
+  $,icon,toast,hideMenu:()=>menu(false),prepare:()=>{panic();menu(false);audio?.unlock().catch(failSound)},
   async play(piece){
     await audio?.ready;
     if(!library.includes(piece)){library.push(piece);desk.refresh()}

@@ -57,6 +57,10 @@ sealed partial class PianoWindow {
     try{
       var view=web.CoreWebView2;view.IsMuted=true;
       if(!ev.IsSuccess)throw new Exception("Load "+ev.WebErrorStatus);
+      if(args.Length>0&&(args[0]=="--library"||BlockScoreRequests)){
+        await VerifyOnline(view,outDir,log);
+        return;
+      }
       if(args.Length<1)throw new Exception("Missing score fixture path");
       var file=args[0];
       string mode=Environment.GetEnvironmentVariable("CADENZA_QA_MODE");if(mode!="ai"&&mode!="dual"&&mode!="classic")mode="ai";

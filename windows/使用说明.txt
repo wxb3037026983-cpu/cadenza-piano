@@ -1,15 +1,24 @@
-Cadenza 离线三角钢琴   |   v1.5.0-preview.1
+Cadenza 三角钢琴   |   v1.6.0-preview.1
 Windows x64 便携预览版
 
 自动识谱精度有限
 PDF 和五线谱图片可能漏音、漏小节，或读错节奏、速度、力度和反复。显示“可演奏”仍可能有误，请对照原谱试听。有同版数字谱时，优先导入 MusicXML、MXL 或 MIDI。
-此版保留实验性自动识谱功能，后续开发暂时停止，暂无下一版本计划。
+在线曲库使用 MIDI 数字谱，省去 PDF 和图片识谱步骤。
 
 启动
 1. 将 ZIP 完整解压到本地短路径，例如 D:\Piano。不要直接在压缩包里启动。
 2. 双击 Cadenza.exe，保留同目录的 runtime、示例乐谱和组件许可。
-3. 需要 Windows x64 和 Microsoft Edge WebView2 运行时。已在 Windows 11 x64 上测试。运行时无需联网，无需另装 Python，使用 CPU 即可。
-4. 本程序未做商业代码签名。请从下方的官方发布页下载，可用同页 SHA256SUMS.txt 核对文件。
+3. 需要 Windows x64 和 Microsoft Edge WebView2 运行时。已在 Windows 11 x64 上测试。本地使用可断网，无需另装 Python，使用 CPU 即可。
+4. 这是本地预览版，尚未做商业代码签名。请确认压缩包来源，可以使用随附的 SHA256SUMS.txt 核对下载文件。
+
+在线曲库
+• 点击顶部“在线曲库”或按 Ctrl + K。可以按曲名、英文、拼音、作品号搜索，按作曲家和曲类筛选。点心形收藏。
+• 选择一首乐曲，点“下载并演奏”。下载后自动保存到“我的乐谱”，由本机钢琴演奏。点“琴谱”跟谱，点 BPM 调速。
+• 选择“仅下载”可以留到稍后演奏。下载中可取消，失败后可重试。下载文件会校验完整性。
+• 断网后在“已下载”或“我的乐谱”中重播。点击“另存 MIDI”可导出原文件。连续两次点击“移除本机副本”可清除副本，收藏仍保留。
+• 曲库含 154 个曲目和乐章。目录保存在本机，搜索、筛选、收藏、重播无需联网。下载由 Mutopia Project 提供，曲源可看到正常的网络请求信息。程序不会上传本机乐谱或搜索内容。
+• 曲目来自公版钢琴谱。演奏以源 MIDI 为准，原文件可能省略反复、力度或踏板。跟谱是演奏参考谱。可在“查看谱源”中查阅版本信息。
+• 直接在浏览器打开 runtime 内的 HTML 时需要先保存 MIDI，再点“导入文件”。建议直接启动 Cadenza.exe。
 
 导入与演奏
 点“导入乐谱”或将乐谱拖入窗口。可先用“示例乐谱”里的《欢乐颂》试奏。
@@ -20,11 +29,10 @@ PDF 和五线谱图片可能漏音、漏小节，或读错节奏、速度、力�
 • 没读到谱面速度时可能使用缺省 96 BPM。点击播放条上的 BPM 数字可手动调整。点“琴谱”查看参考谱，点击小节可定位。
 
 本地数据与版本
-设置与个人曲库使用独立的本机目录 %LOCALAPPDATA%\Cadenza\Preview-1.5.0-1。本版不迁移旧版个人曲库。
+设置与个人曲库使用独立的本机目录 %LOCALAPPDATA%\Cadenza\Preview-1.6.0-1。本版不迁移旧版个人曲库。
 应用原创部分的 MIT 许可见 LICENSE.txt。录音、谱源、模型与第三方组件适用各自条款，详见“组件许可”。
 Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0
 homr model weights by the homr contributors, https://github.com/liebharc/homr, licensed under CC BY-SA 4.0
 
-下载与源代码
-https://github.com/wxb3037026983-cpu/cadenza-piano/releases/tag/v1.5.0-preview.1
-https://github.com/wxb3037026983-cpu/cadenza-piano/tree/v1.5.0-preview.1/windows
+项目主页（本地开发预览版未上传）
+https://github.com/wxb3037026983-cpu/cadenza-piano

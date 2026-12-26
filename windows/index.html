@@ -4,19 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<title>Cadenza · 离线三角钢琴 v1.5.0-preview.1</title>
+<title>Cadenza · 离线三角钢琴 v1.6.0-preview.1</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2322201e'/%3E%3Cpath d='M8 13v12m8-17v17m8-20v20' stroke='%23f8e7c5' stroke-width='4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="online.css">
 </head>
 <body>
 <main id="instrument">
   <header>
     <div class="wordmark">
       <svg aria-hidden="true" viewBox="0 0 39 34" fill="currentColor"><path d="M1 14C13 14 12 1 26 1c7 0 11 4 11 11v20H1z"/><path stroke="var(--paper)" stroke-width="1.5" d="M8 20v13m7-13v13m7-13v13m7-13v13"/><path stroke="var(--paper)" stroke-width="3.2" d="M8 20v7m7-7v7m14-7v7"/></svg>
-      Cadenza <small>v1.5.0-preview.1</small>
+      Cadenza <small>v1.6.0-preview.1</small>
     </div>
     <nav>
       <button id="showImport" class="navbtn" title="导入乐谱（Ctrl + O）" aria-label="导入乐谱" aria-haspopup="dialog"><i data-icon="sheetIn"></i><span>导入乐谱</span></button>
+      <button class="navbtn" id="showLibrary" title="在线曲库（Ctrl + K）" aria-label="在线曲库" aria-haspopup="dialog"><i data-icon="cloud"></i><span>在线曲库</span></button>
       <button class="navbtn" id="scoreToggle" aria-label="显示琴谱" aria-pressed="false" aria-controls="stand" title="显示琴谱"><i data-icon="score"></i><span>琴谱</span></button>
       <div class="demo">
         <button class="navbtn" id="demo" aria-label="示范曲" aria-expanded="false" aria-controls="menu"><i data-icon="music"></i><span>示范曲</span><i data-icon="chevron"></i></button>
@@ -30,6 +32,7 @@
             <button id="playall"><i data-icon="play"></i>全部播放</button>
           </div>
           <div id="album" hidden><strong>潮汐之间</strong><span>D 小调钢琴奏鸣曲 · 第二稿</span></div><div id="tracks"></div>
+          <button id="discoverMore"><i data-icon="cloud"></i>在线曲库<span>查找更多乐曲</span><i data-icon="more"></i></button>
         </section>
       </div>
       <button class="navbtn" id="mapping" aria-label="键位设置"><i data-icon="keyboard"></i><span>键位设置</span></button>
@@ -116,10 +119,79 @@
     <div class="keybed"><div id="scroll"><div id="keys" data-mode="key" role="group" aria-label="88 键钢琴，音域 A0 至 C8"></div></div></div>
   </section>
 </main>
+<dialog id="online" aria-labelledby="onlineTitle">
+  <div class="onlineHead">
+    <h2 id="onlineTitle">在线曲库</h2>
+    <span id="librarySize"></span>
+    <button class="iconbtn" id="closeLibrary" aria-label="关闭在线曲库"><i data-icon="close"></i></button>
+  </div>
+  <div class="onlineGrid">
+    <section class="browseScores" aria-label="查找在线乐曲">
+      <div class="libFilters">
+        <label class="libSearch"><i data-icon="search"></i><input id="scoreQuery" type="search" aria-label="按曲名、作曲家或作品号搜索" placeholder="曲名、作曲家或作品号" maxlength="96" autocomplete="off" spellcheck="false" autofocus></label>
+        <select id="composerFilter" aria-label="按作曲家筛选"><option value="">所有作曲家</option></select>
+        <select id="genreFilter" aria-label="按曲类筛选"><option value="">所有曲类</option></select>
+      </div>
+      <div class="libControls">
+        <div id="libraryTabs" role="group" aria-label="曲库范围">
+          <button data-scope="all" aria-pressed="true">全部</button>
+          <button data-scope="saved" aria-pressed="false">已下载 <small id="localCount">0</small></button>
+          <button data-scope="stars" aria-pressed="false">收藏 <small id="starCount">0</small></button>
+        </div>
+        <span id="resultCount" role="status"></span>
+        <select id="librarySort" aria-label="排列顺序">
+          <option value="picks">推荐顺序</option><option value="short">时长从短到长</option>
+          <option value="long">时长从长到短</option><option value="composer">按作曲家</option>
+        </select>
+      </div>
+      <div id="scoreResults" role="listbox" aria-label="曲目列表" tabindex="0"></div>
+      <div id="noScores" hidden>
+        <i data-icon="score"></i><strong id="noScoresTitle"></strong><span id="noScoresHint"></span>
+        <div><button id="resetLibrary">查看全部曲目</button><button id="fromComputer">从本机导入</button></div>
+      </div>
+    </section>
+    <section id="scoreDetails" aria-label="所选曲目">
+      <div class="scoreCover" aria-hidden="true">
+        <div class="coverText"><small>CADENZA</small><em id="coverComposer"></em></div>
+        <svg class="coverArt" viewBox="0 0 330 168" fill="none" preserveAspectRatio="xMaxYMax slice">
+          <g stroke="currentColor" opacity=".36" id="coverStrings"></g>
+          <g transform="translate(161 118) rotate(-28)">
+            <path d="M-5-5h254v108H-5z" fill="#161512" opacity=".9"/>
+            <g id="coverKeys"></g>
+            <path stroke="#ac6b42" stroke-width="2.5" d="M0 0h244"/>
+          </g>
+        </svg>
+      </div>
+      <div class="scoreSummary">
+        <div class="libTitleLine"><h3 id="onlineName"></h3><button id="starScore" class="iconbtn" title="收藏" aria-label="收藏" aria-pressed="false"><i data-icon="heart"></i></button></div>
+        <div id="onlineAuthor"></div>
+        <div class="libNumbers"><span id="onlineLength"></span><span id="onlineBPM"></span><span id="onlineBars"></span></div>
+        <div id="onlineStatus" role="status" aria-live="polite"></div>
+      </div>
+      <div class="libCommands">
+        <div id="scoreButtons">
+          <button id="getScore"></button><button id="saveScore"></button>
+          <input type="file" id="pickMidi" accept=".mid,.midi" hidden>
+        </div>
+        <div id="scoreProgress" hidden>
+          <span id="netPhase"></span><button id="stopScore">取消</button>
+          <progress aria-label="下载及导入进度"></progress>
+        </div>
+        <div class="libSource">
+          <span id="sourceLabel"></span>
+          <button id="showSource" aria-expanded="false" aria-controls="sourceText">查看谱源</button>
+        </div>
+        <div id="sourceText" hidden></div>
+        <button id="forgetScore" hidden>移除本机副本</button>
+      </div>
+    </section>
+  </div>
+</dialog>
 <dialog id="uploads" aria-labelledby="uploadTitle">
   <div class="head"><h2 id="uploadTitle">导入乐谱</h2><button class="iconbtn" id="closeImport" aria-label="关闭"><i data-icon="close"></i></button></div>
   <input id="scoreFile" type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.bmp,.musicxml,.xml,.mxl,.mid,.midi">
   <section id="chooseFile">
+    <button id="importOnline"><i data-icon="cloud"></i>在线选曲<span>下载 MIDI，直接演奏</span><i data-icon="more"></i></button>
     <button id="dropPick">
       <i data-icon="sheetIn"></i>
       <strong>选择文件，或拖一份乐谱到这里</strong>
@@ -181,6 +253,9 @@
     <h3>琴谱与慢练</h3>
     <p>点“琴谱”切换三维琴身与五线谱。用谱面左上方曲名选曲，点击小节定位，再按播放。下方的乐段菜单可直接跳转。手动翻页会暂时关闭跟谱，点“跟谱”回到演奏位置。可按原速的 0.5 至 1.25 倍练习。</p>
     <p>《潮汐之间》第二稿的三个乐章均提供原创双手谱。其余 12 首为演奏参考谱，展开反复，简化部分装饰音、重叠声部与时值。演奏仍使用原有录音和数据。</p>
+    <h3>在线曲库与离线重播</h3>
+    <p>点“在线曲库”或按 Ctrl + K，按曲名、作曲家、作品号查找，也可以按曲类筛选。点“下载并演奏”可导入所选 MIDI 并用本机钢琴演奏。点“仅下载”可先保存，稍后从“已下载”或“我的乐谱”中播放、另存或移除。心形按钮只记录收藏。</p>
+    <p>目录和搜索都在本机。下载时通过 HTTPS 访问 Mutopia Project，只请求所选的公开乐谱文件，不上传你的文件或搜索词。MIDI 版本可能省略反复、力度或踏板，参考谱会简化部分复调，速度可在播放条调整。若未能连接，请检查网络或重播已下载的乐曲。</p>
     <h3>试听示范曲</h3>
     <p>点击右上角的音符，选择《潮汐之间》、10 首钢琴名曲或 2 首原创小品。点曲名播放单曲，点“全部播放”可依次听完整个分类。播放时可拖动进度条、暂停、切歌，也可以在琴键上跟弹。</p>
     <h3>用电脑键盘演奏</h3>
@@ -192,7 +267,7 @@
     <p>默认按住 <kbd>;</kbd> 使用左侧柔音踏板。按住 <kbd>/</kbd> 踩下中间踏板，只延长当时已经按住的音。两个快捷键都让位于自定义琴键。点击模型里的三个踏板可分别锁定或释放。</p>
     <h3>直接触摸与观察</h3>
     <p>点击琴键或按住滑动可演奏，触屏支持多指。拖动模型可旋转，滚轮缩放，右侧按钮可恢复视角和开合琴盖。小屏幕可用键盘上方的左右箭头切换音区。</p>
-    <p class="credit">录音来自爱荷华大学电子音乐工作室的 Steinway &amp; Sons Model B。模型为独立制作的三角钢琴，所有功能均可离线使用。</p>
+    <p class="credit">录音来自爱荷华大学电子音乐工作室的 Steinway &amp; Sons Model B。模型为独立制作的三角钢琴。钢琴、内置曲目、本机导入和已下载曲目均可离线使用。</p>
   </article>
 </dialog>
 <div role="status" id="toast" hidden></div>
@@ -207,6 +282,8 @@
 <script src="audio/engine.js"></script>
 <script src="src/notate.js"></script>
 <script src="src/import.js"></script>
+<!-- ONLINE_CATALOG -->
+<script src="src/online.js"></script>
 <script src="src/local.js"></script>
 <script src="app.js"></script>
 </body>

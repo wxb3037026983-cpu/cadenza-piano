@@ -1,9 +1,10 @@
 {
   "name": "cadenza-windows",
-  "version": "1.5.0-preview.1",
+  "version": "1.6.0-preview.1",
   "private": true,
   "scripts": {
-    "build": "node build.cjs"
+    "build": "node build.cjs",
+    "test": "node tools/audit-catalog.cjs"
   },
   "dependencies": {
     "abcjs": "^6.5.2",

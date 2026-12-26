@@ -1,3 +1,10 @@
+# Cadenza v1.6.0-preview.1 · 本地开发预览版
+
+- Windows 新增在线曲库。支持按标题、作曲家、曲类与作品号检索或筛选，按时长排序。154 项曲目及乐章带来源、版本与时长信息。
+- 可“下载并演奏”或“仅下载”。数字谱经完整性检查后保存在本机，支持收藏、离线重播、另存 MIDI 与移除。已下载条目优先使用本机副本。
+- 继续支持原有离线功能。PDF 和图片自动识谱精度仍然有限。本版使用独立用户数据目录，不覆盖 v1.5 的设置或乐谱。
+- 在线曲库的测试和曲源索引见 [windows/catalog](windows/catalog/README.md)。原浏览器版和已发布包不变。
+
 # Cadenza v1.5.0-preview.1
 
 Windows x64 便携预览版 · [下载与已知问题](https://github.com/wxb3037026983-cpu/cadenza-piano/releases/tag/v1.5.0-preview.1)
